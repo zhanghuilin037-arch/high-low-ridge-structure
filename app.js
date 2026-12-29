@@ -394,17 +394,17 @@ function applyEffectMaterial(child) {
 }
 
 /**
- * On each side of the greenhouse, remove the third longitudinal purlin counted
+ * On each side of the greenhouse, remove the second longitudinal purlin counted
  * upward from the eave. In Blender coordinates those lines are:
- *   left roof side  : X≈-7.824 m, height≈4.457 m
- *   right roof side : X≈+8.416 m, height≈4.108 m
+ *   left roof side  : X≈-9.775 m, height≈2.952 m
+ *   right roof side : X≈+9.880 m, height≈2.753 m
  * The other 14 purlin lines in the shared mesh stay untouched.
  */
-function removeThirdSidewallPurlins(geometry) {
+function removeSecondSidewallPurlins(geometry) {
   const position = geometry.attributes.position;
   const targets = [
-    { x: -7.824, y: 4.457 },
-    { x: 8.416, y: 4.108 },
+    { x: -9.775, y: 2.952 },
+    { x: 9.88, y: 2.753 },
   ];
   const shouldRemove = (a, b, c) => {
     const cx = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
@@ -614,9 +614,9 @@ gltfLoader.load(
         return;
       }
       if (kind.isLongitudinalPurlinMesh) {
-        const filtered = removeThirdSidewallPurlins(child.geometry);
+        const filtered = removeSecondSidewallPurlins(child.geometry);
         child.geometry = filtered.geometry;
-        document.documentElement.dataset.thirdPurlinTrianglesRemoved = String(filtered.removedTriangles);
+        document.documentElement.dataset.secondPurlinTrianglesRemoved = String(filtered.removedTriangles);
       }
       if (kind.isHighFilm) {
         child.material = makeTransparentFilmMaterial();
