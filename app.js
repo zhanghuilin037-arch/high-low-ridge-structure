@@ -389,7 +389,66 @@ function applyEffectMaterial(child) {
   const isVentFilm = name.includes("通风卷膜") && !isVentLegacyShaft;
   // Redundant horizontal shaft crossing the X-braced sidewall face.
   const isSidewallLegacyShaft = name.includes("侧墙电动卷膜轴");
-  return { isHighFilm, isLowFilm, isNet, isGableNet, isCrop, isGround, isVentFilm, isVentLegacyShaft, isSidewallLegacyShaft };
+  const isLongitudinalPurlinMesh = name.includes("纵向系杆与檩条");
+  return { isHighFilm, isLowFilm, isNet, isGableNet, isCrop, isGround, isVentFilm, isVentLegacyShaft, isSidewallLegacyShaft, isLongitudinalPurlinMesh };
+}
+
+/**
+ * On each side of the greenhouse, remove the third longitudinal purlin counted
+ * upward from the eave. In Blender coordinates those lines are:
+ *   left roof side  : X≈-7.824 m, height≈4.457 m
+ *   right roof side : X≈+8.416 m, height≈4.108 m
+ * The other 14 purlin lines in the shared mesh stay untouched.
+ */
+function removeThirdSidewallPurlins(geometry) {
+  const position = geometry.attributes.position;
+  const targets = [
+    { x: -7.824, y: 4.457 },
+    { x: 8.416, y: 4.108 },
+  ];
+  const shouldRemove = (a, b, c) => {
+    const cx = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
+    const cy = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
+    return targets.some((target) => Math.abs(cx - target.x) < 0.075 && Math.abs(cy - target.y) < 0.075);
+  };
+  let removedTriangles = 0;
+  if (geometry.index) {
+    const source = geometry.index.array;
+    const kept = [];
+    for (let i = 0; i < source.length; i += 3) {
+      const a = source[i];
+      const b = source[i + 1];
+      const c = source[i + 2];
+      if (shouldRemove(a, b, c)) removedTriangles += 1;
+      else kept.push(a, b, c);
+    }
+    const filtered = geometry.clone();
+    filtered.setIndex(kept);
+    filtered.computeBoundingBox();
+    filtered.computeBoundingSphere();
+    return { geometry: filtered, removedTriangles };
+  }
+
+  const keptIndices = [];
+  for (let i = 0; i < position.count; i += 3) {
+    if (shouldRemove(i, i + 1, i + 2)) removedTriangles += 1;
+    else keptIndices.push(i, i + 1, i + 2);
+  }
+  const filtered = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const itemSize = attribute.itemSize;
+    const values = new Float32Array(keptIndices.length * itemSize);
+    let offset = 0;
+    for (const sourceIndex of keptIndices) {
+      for (let component = 0; component < itemSize; component += 1) {
+        values[offset++] = attribute.array[sourceIndex * itemSize + component];
+      }
+    }
+    filtered.setAttribute(name, new THREE.BufferAttribute(values, itemSize, attribute.normalized));
+  }
+  filtered.computeBoundingBox();
+  filtered.computeBoundingSphere();
+  return { geometry: filtered, removedTriangles };
 }
 
 function makeRollerShaft(radius, color, length, axis) {
@@ -553,6 +612,11 @@ gltfLoader.load(
       if (kind.isSidewallLegacyShaft) {
         removeObjects.push(child);
         return;
+      }
+      if (kind.isLongitudinalPurlinMesh) {
+        const filtered = removeThirdSidewallPurlins(child.geometry);
+        child.geometry = filtered.geometry;
+        document.documentElement.dataset.thirdPurlinTrianglesRemoved = String(filtered.removedTriangles);
       }
       if (kind.isHighFilm) {
         child.material = makeTransparentFilmMaterial();
