@@ -2,408 +2,305 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#071119" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="GH18 大跨高低双脊温室结构体系数字展馆：C120×2.5 主拱、JT120×55×2.5 几字形副拱、RHS 系杆与中柱，提供 Blender 高清渲染和可旋转三维模型。"
+      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、透明薄膜、防虫网、成排作物与日光时段控制。"
     />
-    <title>GH18 · 高低双脊大跨结构数字展馆</title>
+    <title>高低双脊 · 大跨结构效果版三维演示</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="assets/renders/01_结构体系透视.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=effect-white-1" />
   </head>
   <body>
-    <header class="site-header" id="site-header">
-      <a class="brand" href="#top" aria-label="返回页面顶部">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 32" fill="none">
-            <path d="M2 27 10 9h11l-5 18H2Zm15 0 8-21h10l-6 21H17Zm16 0 5-13h8l-4 13h-9Z" />
-            <path d="M1 30h46" />
+    <div class="app-shell">
+      <canvas id="scene-canvas" aria-label="大跨高低双脊结构效果版三维交互场景"></canvas>
+      <div class="ambient-wash" aria-hidden="true"></div>
+      <div class="noise-overlay" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M5 34 13 12h9l-6 22H5Zm15 0L26 8h8l-7 26h-7Zm14 0 6-18h4l-5 18h-5Z" />
+            <path d="M4 39h39" />
           </svg>
-        </span>
-        <span class="brand-copy">
-          <strong>GH18 / LARGE-SPAN</strong>
-          <small>高低双脊 · 结构数字展馆</small>
-        </span>
-      </a>
-      <nav class="main-nav" aria-label="主导航">
-        <a href="#viewer">三维模型</a>
-        <a href="#anatomy">结构体系</a>
-        <a href="#gallery">渲染图册</a>
-        <a href="#specs">技术参数</a>
-      </nav>
-      <a
-        class="source-button"
-        href="assets/download/large-span-high-low-ridge-structure.blend"
-        download
-      >
-        <span>下载源文件</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M8 1v9m0 0 3.5-3.5M8 10 4.5 6.5M2 13.5h12" />
-        </svg>
-      </a>
-    </header>
-
-    <main>
-      <section class="hero" id="top">
-        <div class="hero-render" aria-hidden="true">
-          <img src="assets/renders/01_结构体系透视.png" alt="" />
-        </div>
-        <div class="hero-wash" aria-hidden="true"></div>
-        <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-content">
-          <p class="eyebrow"><span></span>STRUCTURAL SYSTEM ATLAS · GH18</p>
-          <h1>
-            <span class="hero-en">HIGH–LOW<br />RIDGE</span>
-            <span class="hero-cn">高低双脊<br />大跨结构</span>
-          </h1>
-          <p class="hero-lead">
-            主拱、节间副拱、纵向系杆与柱网协同受力。
-            <br />
-            一套可旋转、可放大、可逐帧回看的结构体系数字样机。
-          </p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#viewer">
-              <span>进入三维模型</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m0 0-5-5m5 5-5 5" /></svg>
-            </a>
-            <a class="button button-ghost" href="#gallery">查看 Blender 渲染图册</a>
-          </div>
-        </div>
-        <div class="hero-meta" aria-label="工程概况">
-          <div><span>MODEL</span><strong>GH18 · R04</strong></div>
-          <div><span>SPAN</span><strong>≈ 20.12 m</strong></div>
-          <div><span>HEIGHT</span><strong>6.56 m</strong></div>
-        </div>
-        <a class="scroll-cue" href="#metrics" aria-label="向下浏览">
-          <span>SCROLL TO EXPLORE</span>
-          <i></i>
-        </a>
-      </section>
-
-      <section class="metrics" id="metrics" aria-label="关键指标">
-        <div class="metric reveal">
-          <span class="metric-index">01</span>
-          <strong data-count="20.12" data-decimals="2">20.12</strong>
-          <em>m</em>
-          <p>结构平面跨度 · 两向各约 20.12 m</p>
-        </div>
-        <div class="metric reveal">
-          <span class="metric-index">02</span>
-          <strong data-count="6.56" data-decimals="2">6.56</strong>
-          <em>m</em>
-          <p>从柱脚至最高脊部的建模高度</p>
-        </div>
-        <div class="metric reveal">
-          <span class="metric-index">03</span>
-          <strong data-count="18" data-decimals="0">18</strong>
-          <em>组</em>
-          <p>结构、节点与展示地台网格</p>
-        </div>
-        <div class="metric reveal">
-          <span class="metric-index">04</span>
-          <strong data-count="65918" data-decimals="0">65,918</strong>
-          <em>△</em>
-          <p>实时三维模型的三角面总量</p>
-        </div>
-      </section>
-
-      <section class="section viewer-section" id="viewer">
-        <div class="section-heading reveal">
           <div>
-            <span class="section-no">01 / INTERACTIVE MODEL</span>
-            <h2>把结构<br />握在手里。</h2>
-          </div>
-          <p>
-            拖动旋转、滚轮缩放、右键平移。切换透视、端面与俯视机位，
-            也可以开启线框，观察主拱、副拱、檩条和拉杆之间的层次关系。
-          </p>
-        </div>
-
-        <div class="viewer-frame reveal" id="viewer-frame">
-          <div class="viewer-topbar">
-            <div class="viewer-title">
-              <span class="live-dot"></span>
-              <strong>GH18 / REAL-TIME STRUCTURE</strong>
-            </div>
-            <div class="viewer-tools" role="toolbar" aria-label="三维查看工具">
-              <div class="tool-group camera-tools" aria-label="机位">
-                <button class="tool active" type="button" data-view="iso">整体透视</button>
-                <button class="tool" type="button" data-view="end">端面</button>
-                <button class="tool" type="button" data-view="top">俯视</button>
-              </div>
-              <span class="tool-divider"></span>
-              <button class="tool icon-tool active" id="toggle-rotate" type="button" aria-pressed="true">
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M15.8 6.4A6.8 6.8 0 1 0 16.6 12" />
-                  <path d="M16.4 2.8v4.1h-4.1" />
-                </svg>
-                自动旋转
-              </button>
-              <button class="tool icon-tool" id="toggle-wire" type="button" aria-pressed="false">
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="m10 2 7 4v8l-7 4-7-4V6l7-4Zm0 0v16m7-12-7 4-7-4m7 4 7 4M3 6l7 4v8" />
-                </svg>
-                线框
-              </button>
-              <button class="tool icon-only" id="reset-view" type="button" aria-label="重置视角" title="重置视角">
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M3.5 7.5V3.8m0 0h3.7M3.8 4.1A8 8 0 1 1 2.2 12" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="viewer-stage" id="viewer-stage">
-            <canvas id="structure-canvas" aria-label="高低双脊大跨结构三维交互模型"></canvas>
-            <div class="canvas-grid" aria-hidden="true"></div>
-            <div class="viewer-loading" id="viewer-loading">
-              <div class="loader-ring"><span id="loader-percent">0</span></div>
-              <p>正在装载 65,918 个三角面</p>
-            </div>
-            <div class="model-error" id="model-error" hidden></div>
-            <div class="stage-tag tag-top-left"><span>Y-UP / METRES</span><b>GLB · PBR STEEL</b></div>
-            <div class="stage-tag tag-bottom-right"><span>DRAG TO ORBIT</span><b>SCROLL TO ZOOM</b></div>
-            <div class="axis-compass" aria-hidden="true">
-              <span class="axis-y">Y</span>
-              <span class="axis-x">X</span>
-              <span class="axis-z">Z</span>
-              <i></i>
-            </div>
-          </div>
-
-          <div class="viewer-bottombar">
-            <div class="interaction-hints">
-              <span><i class="mouse left"></i>左键旋转</span>
-              <span><i class="mouse wheel"></i>滚轮缩放</span>
-              <span><i class="mouse right"></i>右键平移</span>
-            </div>
-            <div class="model-readout">
-              <span>MESHES <b>18</b></span>
-              <span>TRIANGLES <b>65,918</b></span>
-              <span>UNITS <b>m</b></span>
-            </div>
+            <div class="brand-kicker">PARAMETRIC AGRICULTURE / GH18 · EFFECT EDITION</div>
+            <h1>高低双脊</h1>
           </div>
         </div>
-      </section>
-
-      <section class="section anatomy-section" id="anatomy">
-        <div class="section-heading reveal">
-          <div>
-            <span class="section-no">02 / STRUCTURAL ANATOMY</span>
-            <h2>四种尺度，<br />一套受力秩序。</h2>
-          </div>
-          <p>
-            从跨越二十米的主拱，到节间的几字形冷弯副拱，再到纵向系杆、柱网与
-            节点连接，不同截面与涂层共同构成了清晰可读的钢结构层级。
-          </p>
+        <div class="topbar-spec">
+          <span>20.12 m × 20.12 m</span>
+          <span>高低双脊</span>
+          <span>大跨钢结构 · 日光温室</span>
         </div>
+        <div class="top-actions">
+          <button id="btn-tour" class="icon-button active" type="button" aria-pressed="true">
+            <span class="tour-dot"></span>
+            自动导览
+          </button>
+          <button id="btn-help" class="icon-square" type="button" aria-label="查看操作说明">?</button>
+          <button id="btn-mobile-left" class="icon-square mobile-only" type="button" aria-label="打开效果控制">控</button>
+          <button id="btn-mobile-right" class="icon-square mobile-only" type="button" aria-label="打开数据面板">数</button>
+        </div>
+      </header>
 
-        <div class="anatomy-grid">
-          <article class="anatomy-feature reveal">
-            <div class="feature-visual">
-              <img src="assets/renders/04_高低脊同型主副拱.png" alt="高低双脊同型主副拱透视渲染" loading="lazy" />
-              <span class="visual-stamp">PRIMARY / SECONDARY ARCH</span>
-            </div>
-            <div class="feature-copy">
-              <div class="component-id">A-01</div>
-              <h3>主拱与节间副拱</h3>
-              <p>
-                高低脊采用同型主副拱组合。深色主拱形成主要受力轮廓，节间几字形钢副拱沿纵向重复，
-                与双层斜钢管腹杆一起细化屋面曲率与抗侧刚度。
-              </p>
-              <div class="chips">
-                <span>C120×2.5 主拱</span>
-                <span>JT120×55×2.5 副拱</span>
-                <span>φ32×2.0 斜腹杆</span>
-              </div>
-            </div>
-          </article>
+      <main class="scene-shell">
+        <div id="labels" class="scene-labels" aria-live="polite"></div>
 
-          <article class="anatomy-card reveal">
-            <div class="card-glow cyan"></div>
-            <span class="component-id">B-02</span>
-            <svg class="card-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <path d="M6 49h52M12 49V15h40v34M22 15v34m20-34v34" />
+        <aside id="left-panel" class="panel left-panel" aria-label="效果与图层控制">
+          <div class="panel-heading">
+            <span class="section-code">01 / EFFECT CONTROLS</span>
+            <h2>日光与图层</h2>
+            <p>拖动滑杆调节日光时段和覆盖层显隐，滑杆 0% 隐藏、100% 完整显示。</p>
+          </div>
+
+          <section class="control-group sun-control">
+            <div class="control-label">
+              <span>日光时段</span>
+              <output id="sun-value">12:00</output>
+            </div>
+            <input id="sun-hour" class="range" type="range" min="0" max="24" value="12" step="0.1" />
+            <div class="range-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          </section>
+
+          <section class="control-group film-control">
+            <div class="control-label">
+              <span>高脊透明薄膜</span>
+              <output id="film-value">100%</output>
+            </div>
+            <input id="film-level" class="range range-film" type="range" min="0" max="100" value="100" />
+            <div class="control-meta">
+              <span>高脊屋面透光薄膜</span>
+              <span class="material-key film-key"></span>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <div class="control-label">
+              <span>低脊透明薄膜</span>
+              <output id="shade-value">100%</output>
+            </div>
+            <input id="shade-level" class="range range-gold" type="range" min="0" max="100" value="100" />
+            <div class="control-meta">
+              <span>低脊屋面透光薄膜</span>
+              <span class="material-key shade-key"></span>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <div class="control-label">
+              <span>防虫网展开</span>
+              <output id="insect-value">100%</output>
+            </div>
+            <input id="insect-level" class="range range-mint" type="range" min="0" max="100" value="100" />
+            <div class="control-meta">
+              <span>山墙与高低侧围护</span>
+              <span class="material-key insect-key"></span>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <div class="control-label">
+              <span>成排作物展示</span>
+              <output id="crop-value">100%</output>
+            </div>
+            <input id="crop-level" class="range range-cyan" type="range" min="0" max="100" value="100" />
+            <div class="control-meta">
+              <span>7 条示范作物带</span>
+              <span class="live-state"><i></i>联动中</span>
+            </div>
+          </section>
+
+          <div class="layer-list" aria-label="图层快捷开关">
+            <button class="layer-row active" type="button" data-layer="film">
+              <span>01</span><strong>高脊透明薄膜</strong><em>显示</em>
+            </button>
+            <button class="layer-row active" type="button" data-layer="roof">
+              <span>02</span><strong>低脊透明薄膜</strong><em>显示</em>
+            </button>
+            <button class="layer-row active" type="button" data-layer="insect">
+              <span>03</span><strong>防虫围护网</strong><em>显示</em>
+            </button>
+            <button class="layer-row active" type="button" data-layer="crops">
+              <span>04</span><strong>成排示范作物</strong><em>显示</em>
+            </button>
+            <button class="layer-row active" type="button" data-layer="structure">
+              <span>05</span><strong>钢结构骨架</strong><em>显示</em>
+            </button>
+          </div>
+        </aside>
+
+        <aside id="right-panel" class="panel right-panel" aria-label="高低双脊模型信息">
+          <div class="panel-heading compact">
+            <span class="section-code">02 / LIVE MODEL</span>
+            <h2>效果版样机</h2>
+          </div>
+
+          <div class="weather-row">
+            <div>
+              <span class="metric-label">结构跨度</span>
+              <strong>20.12 m</strong>
+            </div>
+            <div>
+              <span class="metric-label">最高脊点</span>
+              <strong>6.56 m</strong>
+            </div>
+            <div class="weather-symbol" id="weather-symbol" aria-hidden="true">DAY</div>
+          </div>
+
+          <section class="chart-card">
+            <div class="chart-caption">
+              <span>24H 日光趋势</span>
+              <span class="chart-note">照明示意</span>
+            </div>
+            <svg id="temperature-chart" viewBox="0 0 280 112" role="img" aria-label="24小时日光趋势示意">
+              <defs>
+                <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#8f6017" stop-opacity=".22" />
+                  <stop offset="1" stop-color="#8f6017" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <g class="chart-grid">
+                <path d="M18 20H270M18 56H270M18 92H270" />
+                <path d="M18 12V96M79 12V96M140 12V96M201 12V96M262 12V96" />
+              </g>
+              <path id="chart-area" class="chart-area" d="" />
+              <path id="chart-outside" class="chart-line outside" d="" />
+              <path id="chart-inside" class="chart-line inside" d="" />
+              <line id="chart-now" class="chart-now" x1="0" x2="0" y1="12" y2="96" />
             </svg>
-            <h3>纵向系杆与檩条</h3>
-            <p>亮锌色 RHS 方管把各榀拱架串联为整体，同时承担屋面支撑与纵向传力。</p>
-            <footer><code>RHS 60×60×2.0</code><span>亮锌钢</span></footer>
-          </article>
-
-          <article class="anatomy-card reveal">
-            <div class="card-glow blue"></div>
-            <span class="component-id">C-03</span>
-            <svg class="card-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <path d="M20 57V8h9v49M35 57V8h9v49M20 20h24M20 45h24" />
-            </svg>
-            <h3>中柱与棚头立柱</h3>
-            <p>蓝灰涂层方管形成中柱和山墙立柱，与主拱脚部相连，构成清晰的竖向支承体系。</p>
-            <footer><code>RHS 120×120×3.0</code><span>蓝灰钢</span></footer>
-          </article>
-
-          <article class="anatomy-card reveal">
-            <div class="card-glow amber"></div>
-            <span class="component-id">D-04</span>
-            <svg class="card-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <path d="M10 52 53 11M12 12l41 41" />
-              <circle cx="32" cy="32" r="7" />
-              <path d="M7 55h9m32 0h9M7 8h9m32 0h9" />
-            </svg>
-            <h3>拉杆、斜撑与节点</h3>
-            <p>银钢拉杆与 X 向双向斜撑补足侧墙稳定性；冷银色 SAP 连接节点在关键交汇处形成高亮节奏。</p>
-            <footer><code>φ12 拉杆 / 冷银节点</code><span>连接体系</span></footer>
-          </article>
-        </div>
-
-        <div class="material-strip reveal" aria-label="材质色板">
-          <div class="material-title">MATERIAL PALETTE <span>材料色板</span></div>
-          <div class="material-list">
-            <span><i style="--swatch:#35444a"></i>主拱深色钢</span>
-            <span><i style="--swatch:#6d9aa4"></i>青灰涂层副拱</span>
-            <span><i style="--swatch:#567887"></i>蓝灰立柱</span>
-            <span><i style="--swatch:#bdc2b8"></i>亮锌系杆</span>
-            <span><i style="--swatch:#d9dfd9"></i>冷银节点</span>
-            <span><i style="--swatch:#9ed5e3"></i>通风卷膜</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="section gallery-section" id="gallery">
-        <div class="section-heading reveal">
-          <div>
-            <span class="section-no">03 / BLENDER RENDER GALLERY</span>
-            <h2>五种视角，<br />看懂一榀结构。</h2>
-          </div>
-          <p>
-            五张图均由原始 Blender 工程中的工程相机直接渲染，统一采用青蓝环境反射与冷暖三点布光。
-            点击任意图片可放大查看。
-          </p>
-        </div>
-
-        <div class="gallery-grid">
-          <button class="gallery-item item-hero reveal" type="button" data-lightbox="0">
-            <img src="assets/renders/01_结构体系透视.png" alt="结构体系透视渲染" loading="lazy" />
-            <span class="gallery-overlay">
-              <i>01</i>
-              <span><strong>结构体系透视</strong><small>OVERALL PERSPECTIVE</small></span>
-              <b>↗</b>
-            </span>
-          </button>
-          <button class="gallery-item reveal" type="button" data-lightbox="1">
-            <img src="assets/renders/02_主副拱与柱网.png" alt="主副拱与柱网渲染" loading="lazy" />
-            <span class="gallery-overlay">
-              <i>02</i>
-              <span><strong>主副拱与柱网</strong><small>ARCHES &amp; COLUMN GRID</small></span>
-              <b>↗</b>
-            </span>
-          </button>
-          <button class="gallery-item reveal" type="button" data-lightbox="2">
-            <img src="assets/renders/03_端面正交.png" alt="端面正交渲染" loading="lazy" />
-            <span class="gallery-overlay">
-              <i>03</i>
-              <span><strong>端面正交</strong><small>END ELEVATION</small></span>
-              <b>↗</b>
-            </span>
-          </button>
-          <button class="gallery-item item-wide reveal" type="button" data-lightbox="3">
-            <img src="assets/renders/04_高低脊同型主副拱.png" alt="高低脊同型主副拱渲染" loading="lazy" />
-            <span class="gallery-overlay">
-              <i>04</i>
-              <span><strong>高低脊同型主副拱</strong><small>HIGH–LOW RIDGE CLOSE-UP</small></span>
-              <b>↗</b>
-            </span>
-          </button>
-          <button class="gallery-item reveal" type="button" data-lightbox="4">
-            <img src="assets/renders/05_柱网俯视.png" alt="柱网俯视渲染" loading="lazy" />
-            <span class="gallery-overlay">
-              <i>05</i>
-              <span><strong>柱网俯视</strong><small>PLAN / TOP VIEW</small></span>
-              <b>↗</b>
-            </span>
-          </button>
-        </div>
-      </section>
-
-      <section class="section specs-section" id="specs">
-        <div class="section-heading reveal">
-          <div>
-            <span class="section-no">04 / TECHNICAL INDEX</span>
-            <h2>构件截面<br />速查表。</h2>
-          </div>
-          <p>
-            以下参数依据原始结构版 Blender 工程整理。模型为结构体系展示用途，
-            不替代施工图设计、结构计算书或节点深化文件。
-          </p>
-        </div>
-
-        <div class="specs-layout">
-          <div class="spec-table reveal" role="table" aria-label="主要构件截面">
-            <div class="spec-row spec-head" role="row">
-              <span role="columnheader">体系部位</span>
-              <span role="columnheader">截面 / 规格</span>
-              <span role="columnheader">材质表现</span>
+            <div class="chart-legend">
+              <span><i class="legend outside"></i>室外日光</span>
+              <span><i class="legend inside"></i>棚内透光</span>
             </div>
-            <div class="spec-row" role="row"><span role="cell">主拱</span><b role="cell">C120×2.5</b><em role="cell">深色钢 · 金属烤漆</em></div>
-            <div class="spec-row" role="row"><span role="cell">节间副拱</span><b role="cell">几字形钢 JT120×55×2.5</b><em role="cell">青灰涂层钢</em></div>
-            <div class="spec-row" role="row"><span role="cell">双层斜腹杆</span><b role="cell">φ32×2.0</b><em role="cell">银钢</em></div>
-            <div class="spec-row" role="row"><span role="cell">纵向系杆 / 檩条</span><b role="cell">RHS 60×60×2.0</b><em role="cell">亮锌钢</em></div>
-            <div class="spec-row" role="row"><span role="cell">中柱 / 山墙立柱</span><b role="cell">RHS 120×120×3.0</b><em role="cell">蓝灰钢</em></div>
-            <div class="spec-row" role="row"><span role="cell">侧墙腹杆 / 脊部拉杆</span><b role="cell">φ12</b><em role="cell">拉杆银钢</em></div>
-            <div class="spec-row" role="row"><span role="cell">通风口中间立柱</span><b role="cell">RHS 50×30×2.0</b><em role="cell">亮锌钢</em></div>
-            <div class="spec-row" role="row"><span role="cell">连接节点</span><b role="cell">SAP / 交叉节点组件</b><em role="cell">冷银金属</em></div>
+          </section>
+
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span>效果模型网格</span>
+              <strong>38</strong>
+              <small>组可见构件</small>
+            </div>
+            <div class="metric-card">
+              <span>三角面</span>
+              <strong>85,308</strong>
+              <small>实时 GLB</small>
+            </div>
+            <div class="metric-card">
+              <span>主拱截面</span>
+              <strong>C120</strong>
+              <small>× 2.5</small>
+            </div>
+            <div class="metric-card">
+              <span>副拱截面</span>
+              <strong>JT120</strong>
+              <small>× 55 × 2.5</small>
+            </div>
           </div>
 
-          <aside class="spec-aside reveal">
-            <div class="aside-block">
-              <span class="aside-label">DIGITAL TWIN</span>
-              <h3>一套模型，三种观看方式。</h3>
-              <ul>
-                <li><i>01</i><span><b>Blender 工程</b>原始结构版，可继续编辑</span></li>
-                <li><i>02</i><span><b>高清渲染图</b>五个内置工程相机</span></li>
-                <li><i>03</i><span><b>实时 GLB</b>浏览器中自由旋转查看</span></li>
-              </ul>
+          <section class="status-card">
+            <div class="status-heading">
+              <span>当前效果图层</span>
+              <span class="online-dot">ONLINE</span>
             </div>
-            <a class="download-card" href="assets/download/large-span-high-low-ridge-structure.blend" download>
-              <span class="download-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16" /></svg>
-              </span>
-              <span><small>ORIGINAL SOURCE</small><strong>下载 Blender 结构工程</strong><em>781 KB · .blend</em></span>
-              <b>↓</b>
-            </a>
-          </aside>
-        </div>
-      </section>
-    </main>
+            <div class="status-row"><span>高脊薄膜</span><strong id="film-status">显示 · 100%</strong></div>
+            <div class="status-row"><span>低脊薄膜</span><strong id="roof-status">显示 · 100%</strong></div>
+            <div class="status-row"><span>四周防虫网</span><strong id="insect-status">显示 · 100%</strong></div>
+            <div class="status-row"><span>成排作物</span><strong id="crop-status">7 条 · 100%</strong></div>
+            <div class="status-row"><span>钢结构骨架</span><strong>18 组 · 日光效果</strong></div>
+          </section>
+        </aside>
 
-    <footer class="site-footer">
-      <div class="footer-mark">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 32" fill="none">
-            <path d="M2 27 10 9h11l-5 18H2Zm15 0 8-21h10l-6 21H17Zm16 0 5-13h8l-4 13h-9Z" />
-            <path d="M1 30h46" />
-          </svg>
-        </span>
-        <div><strong>GH18 · HIGH–LOW RIDGE STRUCTURE</strong><small>大跨高低双脊 · 结构体系数字展馆</small></div>
+        <div class="view-help">
+          <span>拖动旋转</span><i></i><span>滚轮缩放</span><i></i><span>右键平移</span>
+        </div>
+
+        <section class="bottom-dock" aria-label="显示模式与相机机位">
+          <div class="dock-block mode-block">
+            <span class="dock-label">显示模式 / VIEW MODE</span>
+            <div class="segmented">
+              <button class="mode-button active" type="button" data-mode="solid">效果</button>
+              <button class="mode-button" type="button" data-mode="cutaway">结构</button>
+              <button class="mode-button" type="button" data-mode="exploded">线框</button>
+            </div>
+          </div>
+
+          <div class="dock-divider"></div>
+
+          <div class="dock-block view-block">
+            <span class="dock-label">相机机位 / CAMERA VIEWS</span>
+            <div class="camera-buttons">
+              <button class="camera-button active" type="button" data-view="0"><b>1</b>主视觉</button>
+              <button class="camera-button" type="button" data-view="1"><b>2</b>屋架</button>
+              <button class="camera-button" type="button" data-view="2"><b>3</b>山墙</button>
+              <button class="camera-button" type="button" data-view="3"><b>4</b>内视</button>
+              <button class="camera-button" type="button" data-view="4"><b>5</b>俯视</button>
+              <button class="camera-button" type="button" data-view="5"><b>6</b>细部</button>
+            </div>
+          </div>
+
+          <div class="dock-divider"></div>
+
+          <div class="dock-block action-block">
+            <button id="btn-labels" class="utility-button active" type="button">标注 ON</button>
+            <button id="btn-reset" class="utility-button" type="button">重置</button>
+          </div>
+        </section>
+      </main>
+
+      <div id="loading-screen" class="loading-screen">
+        <div class="loading-visual">
+          <div class="loading-grid"></div>
+          <div class="loading-gable">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="loading-copy">
+          <span>HIGH–LOW RIDGE / EFFECT EDITION</span>
+          <h2>正在建立效果场景</h2>
+          <div class="load-track"><i id="load-progress"></i></div>
+          <output id="load-percent">0%</output>
+        </div>
       </div>
-      <p>Blender Renders × Three.js Real-time Model</p>
-      <a href="#top">BACK TO TOP ↑</a>
-    </footer>
 
-    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="渲染大图">
-      <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭大图">×</button>
-      <button class="lightbox-nav lightbox-prev" id="lightbox-prev" type="button" aria-label="上一张">←</button>
-      <figure>
-        <img id="lightbox-image" src="" alt="" />
-        <figcaption>
-          <span id="lightbox-index">01 / 05</span>
-          <div><strong id="lightbox-title"></strong><small id="lightbox-subtitle"></small></div>
-        </figcaption>
-      </figure>
-      <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="下一张">→</button>
+      <div id="error-banner" class="error-banner" hidden>
+        <strong>三维模型加载失败</strong>
+        <span id="error-text">请确认通过本地服务器打开页面。</span>
+      </div>
+
+      <dialog id="help-dialog" class="help-dialog">
+        <button id="btn-close-help" class="dialog-close" type="button" aria-label="关闭">×</button>
+        <span class="section-code">SHORTCUTS / GUIDE</span>
+        <h2>交互说明</h2>
+        <div class="help-grid">
+          <span><b>1–6</b>切换机位</span>
+          <span><b>S</b>效果模式</span>
+          <span><b>C</b>仅看结构</span>
+          <span><b>W</b>线框模式</span>
+          <span><b>L</b>显示/隐藏标注</span>
+          <span><b>空格</b>暂停自动导览</span>
+        </div>
+        <p>页面中的日光曲线与场景参数为效果展示示意；模型依据效果版 Blender 工程制作。</p>
+      </dialog>
     </div>
 
+    <script>
+      window.addEventListener("error", (event) => {
+        const banner = document.querySelector("#error-banner");
+        const text = document.querySelector("#error-text");
+        if (!banner || !text) return;
+        banner.hidden = false;
+        text.textContent = event.message || "页面资源加载失败。";
+      });
+      window.addEventListener("unhandledrejection", (event) => {
+        const banner = document.querySelector("#error-banner");
+        const text = document.querySelector("#error-text");
+        if (!banner || !text) return;
+        banner.hidden = false;
+        text.textContent = String(event.reason?.message || event.reason || "页面初始化失败。");
+      });
+    </script>
     <script type="importmap">
       {
         "imports": {
@@ -412,6 +309,6 @@
         }
       }
     </script>
-    <script type="module" src="./app.js?v=1"></script>
+    <script type="module" src="./app.js?v=effect-white-1"></script>
   </body>
 </html>

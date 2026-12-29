@@ -2,418 +2,823 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const header = document.querySelector("#site-header");
-const updateHeader = () => header.classList.toggle("scrolled", window.scrollY > 26);
-updateHeader();
-window.addEventListener("scroll", updateHeader, { passive: true });
+document.documentElement.dataset.appStage = "module-loaded";
 
-// ---------------------------------------------------------------------------
-// Scroll reveals and metric count-up
-// ---------------------------------------------------------------------------
+const canvas = document.querySelector("#scene-canvas");
+const loadingScreen = document.querySelector("#loading-screen");
+const loadProgress = document.querySelector("#load-progress");
+const loadPercent = document.querySelector("#load-percent");
+const errorBanner = document.querySelector("#error-banner");
+const errorText = document.querySelector("#error-text");
+const labelsRoot = document.querySelector("#labels");
 
-const revealObserver = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add("in-view");
-      revealObserver.unobserve(entry.target);
-    }
-  },
-  { threshold: 0.12, rootMargin: "0px 0px -7% 0px" },
-);
-document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+const state = {
+  hour: 12,
+  highFilm: 100,
+  lowFilm: 100,
+  insect: 100,
+  crops: 100,
+  highFilmOn: true,
+  lowFilmOn: true,
+  insectOn: true,
+  cropsOn: true,
+  structureOn: true,
+  mode: "solid",
+  labels: true,
+  tour: true,
+  cameraIndex: 0,
+};
 
-function animateCounter(element) {
-  const target = Number(element.dataset.count);
-  const decimals = Number(element.dataset.decimals || 0);
-  const started = performance.now();
-  const duration = 1250;
-  function frame(now) {
-    const progress = Math.min(1, (now - started) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    const value = target * eased;
-    element.textContent =
-      decimals > 0
-        ? value.toFixed(decimals)
-        : Math.round(value).toLocaleString("en-US");
-    if (progress < 1) requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-}
-
-const counterObserver = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      animateCounter(entry.target);
-      counterObserver.unobserve(entry.target);
-    }
-  },
-  { threshold: 0.65 },
-);
-document.querySelectorAll("[data-count]").forEach((element) => counterObserver.observe(element));
-
-// ---------------------------------------------------------------------------
-// Render gallery lightbox
-// ---------------------------------------------------------------------------
-
-const galleryMeta = [
-  ["结构体系透视", "OVERALL PERSPECTIVE · BLENDER EEVEE"],
-  ["主副拱与柱网", "ARCHES & COLUMN GRID · BLENDER EEVEE"],
-  ["端面正交", "END ELEVATION · BLENDER EEVEE"],
-  ["高低脊同型主副拱", "HIGH–LOW RIDGE CLOSE-UP · BLENDER EEVEE"],
-  ["柱网俯视", "PLAN / TOP VIEW · BLENDER EEVEE"],
+// Camera positions are in the normalized glTF/Three.js coordinate system.
+const cameraViews = [
+  { name: "主视觉", position: new THREE.Vector3(24.5, 15.2, 27.5), target: new THREE.Vector3(0, 2.55, 0) },
+  { name: "屋架", position: new THREE.Vector3(10.2, 8.4, 17.2), target: new THREE.Vector3(0.1, 3.25, 0) },
+  { name: "山墙", position: new THREE.Vector3(0, 5.6, 33.0), target: new THREE.Vector3(0, 3.05, 0) },
+  { name: "内视", position: new THREE.Vector3(0.0, 2.15, -8.2), target: new THREE.Vector3(0, 2.45, 3.0) },
+  { name: "俯视", position: new THREE.Vector3(0.01, 39.0, 0.01), target: new THREE.Vector3(0, 0.8, 0) },
+  { name: "细部", position: new THREE.Vector3(7.4, 5.6, 12.0), target: new THREE.Vector3(0.8, 3.65, 0) },
 ];
-const lightbox = document.querySelector("#lightbox");
-const lightboxImage = document.querySelector("#lightbox-image");
-const lightboxTitle = document.querySelector("#lightbox-title");
-const lightboxSubtitle = document.querySelector("#lightbox-subtitle");
-const lightboxIndex = document.querySelector("#lightbox-index");
-let activeImage = 0;
 
-function showLightbox(index) {
-  activeImage = (index + galleryMeta.length) % galleryMeta.length;
-  const source = document.querySelector(`[data-lightbox="${activeImage}"] img`);
-  lightboxImage.src = source.src;
-  lightboxImage.alt = source.alt;
-  lightboxTitle.textContent = galleryMeta[activeImage][0];
-  lightboxSubtitle.textContent = galleryMeta[activeImage][1];
-  lightboxIndex.textContent = `${String(activeImage + 1).padStart(2, "0")} / ${String(galleryMeta.length).padStart(2, "0")}`;
-  if (lightbox.hidden) {
-    lightbox.hidden = false;
-    document.body.style.overflow = "hidden";
-    document.querySelector("#lightbox-close").focus();
-  }
-}
-
-function closeLightbox() {
-  lightbox.hidden = true;
-  document.body.style.overflow = "";
-}
-
-document.querySelectorAll("[data-lightbox]").forEach((button) => {
-  button.addEventListener("click", () => showLightbox(Number(button.dataset.lightbox)));
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: false,
+  powerPreference: "high-performance",
 });
-document.querySelector("#lightbox-close").addEventListener("click", closeLightbox);
-document.querySelector("#lightbox-prev").addEventListener("click", () => showLightbox(activeImage - 1));
-document.querySelector("#lightbox-next").addEventListener("click", () => showLightbox(activeImage + 1));
-lightbox.addEventListener("click", (event) => {
-  if (event.target === lightbox) closeLightbox();
-});
-window.addEventListener("keydown", (event) => {
-  if (lightbox.hidden) return;
-  if (event.key === "Escape") closeLightbox();
-  if (event.key === "ArrowLeft") showLightbox(activeImage - 1);
-  if (event.key === "ArrowRight") showLightbox(activeImage + 1);
-});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-// ---------------------------------------------------------------------------
-// Three.js real-time structural model
-// ---------------------------------------------------------------------------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x233a44);
+scene.fog = new THREE.FogExp2(0x395862, 0.0042);
 
-const canvas = document.querySelector("#structure-canvas");
-const stage = document.querySelector("#viewer-stage");
-const loadingElement = document.querySelector("#viewer-loading");
-const loaderPercent = document.querySelector("#loader-percent");
-const modelError = document.querySelector("#model-error");
-const rotateButton = document.querySelector("#toggle-rotate");
-const wireButton = document.querySelector("#toggle-wire");
-const resetButton = document.querySelector("#reset-view");
-const cameraButtons = [...document.querySelectorAll("[data-view]")];
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const viewerState = {
-  visible: true,
-  loaded: false,
-  rotate: !reducedMotion,
-  wireframe: false,
-  view: "iso",
+// Same sky-dome structure as the double-ridge greenhouse website.
+const skyUniforms = {
+  uTopColor: { value: new THREE.Color(0x7faec8) },
+  uHorizonColor: { value: new THREE.Color(0xc8d8d1) },
+  uGroundColor: { value: new THREE.Color(0x66796a) },
+  uSunColor: { value: new THREE.Color(0xffe7bd) },
+  uSunDirection: { value: new THREE.Vector3(0, 1, 0) },
+  uDaylight: { value: 1 },
 };
-let renderer;
-let scene;
-let camera;
-let controls;
-let structureModel;
-let tween = null;
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(180, 40, 24),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: false,
+    uniforms: skyUniforms,
+    vertexShader: `
+      varying vec3 vDirection;
+      void main() {
+        vDirection = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vDirection;
+      uniform vec3 uTopColor;
+      uniform vec3 uHorizonColor;
+      uniform vec3 uGroundColor;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDirection;
+      uniform float uDaylight;
+      void main() {
+        float h = clamp(vDirection.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 lower = mix(uGroundColor, uHorizonColor, smoothstep(0.18, 0.51, h));
+        vec3 sky = mix(lower, uTopColor, smoothstep(0.46, 0.96, h));
+        float sunAmount = max(dot(normalize(vDirection), normalize(uSunDirection)), 0.0);
+        float halo = pow(sunAmount, 20.0) * 0.16 + pow(sunAmount, 220.0) * 0.8;
+        sky += uSunColor * halo * mix(0.16, 1.0, uDaylight);
+        gl_FragColor = vec4(sky, 1.0);
+      }
+    `,
+  }),
+);
+skyDome.renderOrder = -1000;
+skyDome.frustumCulled = false;
+scene.add(skyDome);
 
-const VIEW_PRESETS = {
-  iso: { position: new THREE.Vector3(22.5, 15.2, 24.5), target: new THREE.Vector3(0, 2.45, 0) },
-  end: { position: new THREE.Vector3(0, 4.25, 34.0), target: new THREE.Vector3(0, 3.15, 0) },
-  top: { position: new THREE.Vector3(0.02, 39.0, 0.02), target: new THREE.Vector3(0, 0.9, 0) },
-};
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 400);
+camera.position.copy(cameraViews[0].position);
 
-function createStudioEnvironment(rendererInstance) {
-  const pmrem = new THREE.PMREMGenerator(rendererInstance);
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x08141d);
-  const geometry = new THREE.BoxGeometry(1, 1, 1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.target.copy(cameraViews[0].target);
+controls.minDistance = 2;
+controls.maxDistance = 95;
+controls.minPolarAngle = 0.035;
+controls.maxPolarAngle = Math.PI * 0.94;
+controls.screenSpacePanning = true;
+controls.zoomToCursor = true;
 
-  function addSoftbox(hex, intensity, position, scale, target = [0, 2, 0]) {
-    const material = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(hex).multiplyScalar(intensity),
+const hemisphere = new THREE.HemisphereLight(0xd7e6df, 0x283a35, 1.65);
+scene.add(hemisphere);
+
+const sun = new THREE.DirectionalLight(0xffe4b8, 3.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -27;
+sun.shadow.camera.right = 27;
+sun.shadow.camera.top = 24;
+sun.shadow.camera.bottom = -24;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 100;
+sun.shadow.bias = -0.00035;
+scene.add(sun);
+
+const rim = new THREE.DirectionalLight(0x8ed5d0, 1.3);
+rim.position.set(-24, 16, 24);
+scene.add(rim);
+
+const moon = new THREE.DirectionalLight(0xa8c8e6, 0.0);
+moon.position.set(-18, 28, 17);
+scene.add(moon);
+
+// Ground rings and subtle survey grid retain the greenhouse site's visual language.
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(72, 96),
+  new THREE.MeshStandardMaterial({ color: 0x60766d, roughness: 0.96, metalness: 0 }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(92, 46, 0x93aaa1, 0x586f69);
+grid.position.y = 0.008;
+grid.material.transparent = true;
+grid.material.opacity = 0.22;
+scene.add(grid);
+
+for (const radius of [21, 29, 38]) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(radius, radius + 0.035, 128),
+    new THREE.MeshBasicMaterial({
+      color: radius === 21 ? 0xa6c1b7 : 0x6d8880,
+      transparent: true,
+      opacity: radius === 21 ? 0.34 : 0.22,
       side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    mesh.scale.set(...scale);
-    mesh.lookAt(...target);
-    envScene.add(mesh);
-  }
-
-  addSoftbox(0xfff0dc, 7.5, [0, 12, 2], [15, 0.35, 11]);
-  addSoftbox(0x6ed4ff, 4.2, [12, 6, 1], [0.4, 10, 12]);
-  addSoftbox(0x4b90ae, 2.7, [-12, 5, 3], [0.4, 9, 11]);
-  addSoftbox(0xdde8ff, 3.8, [0, 7, -13], [14, 5, 0.4]);
-  addSoftbox(0x244956, 1.8, [0, -4, 0], [12, 0.3, 12], [0, 0, 0]);
-
-  const texture = pmrem.fromScene(envScene, 0.035).texture;
-  geometry.dispose();
-  pmrem.dispose();
-  return texture;
+    }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.015;
+  scene.add(ring);
 }
 
-function initViewer() {
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
-  } catch (error) {
-    modelError.hidden = false;
-    modelError.textContent = "当前浏览器无法创建 WebGL 上下文，请使用支持硬件加速的现代浏览器。";
-    loadingElement.classList.add("loaded");
-    return;
+const starPositions = [];
+for (let i = 0; i < 460; i += 1) {
+  const theta = Math.random() * Math.PI * 2;
+  const radius = 85 + Math.random() * 110;
+  const height = 18 + Math.random() * 90;
+  starPositions.push(Math.cos(theta) * radius, height, Math.sin(theta) * radius);
+}
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+const stars = new THREE.Points(
+  starGeometry,
+  new THREE.PointsMaterial({ color: 0xe3edf1, size: 0.24, transparent: true, opacity: 0, depthWrite: false }),
+);
+scene.add(stars);
+
+// ---------------------------------------------------------------------------
+// Imported model layers and materials
+// ---------------------------------------------------------------------------
+
+const modelRoot = new THREE.Group();
+scene.add(modelRoot);
+const highFilms = [];
+const lowFilms = [];
+const insectNets = [];
+const cropMeshes = [];
+const structureMeshes = [];
+const steelMaterials = [];
+let importedModel;
+
+const netVertexShader = `
+  varying vec3 vLocalPosition;
+  varying vec3 vViewNormal;
+  void main() {
+    vLocalPosition = position;
+    vViewNormal = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
+`;
+const netFragmentShader = `
+  varying vec3 vLocalPosition;
+  varying vec3 vViewNormal;
+  uniform vec3 uColor;
+  uniform float uGridSize;
+  uniform float uLineWidth;
+  uniform float uOpacity;
+  uniform float uHoleOpacity;
+  float gridAxis(float value, float width) {
+    float q = value / uGridSize;
+    float d = abs(fract(q + 0.5) - 0.5);
+    float aa = max(fwidth(q) * 1.15, 0.005);
+    return 1.0 - smoothstep(width, width + aa, d);
+  }
+  void main() {
+    vec3 n = abs(normalize(vViewNormal));
+    float gx;
+    float gy;
+    if (n.y > n.x && n.y > n.z) {
+      gx = gridAxis(vLocalPosition.x, uLineWidth);
+      gy = gridAxis(vLocalPosition.z, uLineWidth);
+    } else if (n.x > n.z) {
+      gx = gridAxis(vLocalPosition.y, uLineWidth);
+      gy = gridAxis(vLocalPosition.z, uLineWidth);
+    } else {
+      gx = gridAxis(vLocalPosition.x, uLineWidth);
+      gy = gridAxis(vLocalPosition.y, uLineWidth);
+    }
+    float line = max(gx, gy);
+    gl_FragColor = vec4(mix(uColor * 0.72, uColor * 1.18, line), mix(uHoleOpacity, uOpacity, line));
+  }
+`;
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.23;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x07131c, 0.0105);
-  scene.environment = createStudioEnvironment(renderer);
-
-  camera = new THREE.PerspectiveCamera(34, 1, 0.1, 160);
-  camera.position.copy(VIEW_PRESETS.iso.position);
-
-  controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.062;
-  controls.target.copy(VIEW_PRESETS.iso.target);
-  controls.minDistance = 9;
-  controls.maxDistance = 58;
-  controls.minPolarAngle = 0.04;
-  controls.maxPolarAngle = Math.PI * 0.54;
-  controls.autoRotate = viewerState.rotate;
-  controls.autoRotateSpeed = 0.62;
-  controls.zoomSpeed = 0.78;
-  controls.rotateSpeed = 0.62;
-  controls.addEventListener("start", () => {
-    tween = null;
+function makeInsectMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(0xaeb2b1) },
+      uGridSize: { value: 0.17 },
+      uLineWidth: { value: 0.029 },
+      uOpacity: { value: 0.93 },
+      uHoleOpacity: { value: 0.055 },
+    },
+    vertexShader: netVertexShader,
+    fragmentShader: netFragmentShader,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
   });
+}
 
-  const hemisphere = new THREE.HemisphereLight(0xb9dcff, 0x0b171c, 1.25);
-  scene.add(hemisphere);
+function makeFilmMaterial(opacity) {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xa9d9e2,
+    transparent: true,
+    opacity,
+    roughness: 0.18,
+    metalness: 0,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+}
 
-  const keyLight = new THREE.DirectionalLight(0xffe2bd, 4.2);
-  keyLight.position.set(10, 18, 13);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.left = -18;
-  keyLight.shadow.camera.right = 18;
-  keyLight.shadow.camera.top = 18;
-  keyLight.shadow.camera.bottom = -18;
-  keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 55;
-  keyLight.shadow.bias = -0.00035;
-  scene.add(keyLight);
+function applyEffectMaterial(child) {
+  const name = child.name || "";
+  const materialName = child.material?.name || "";
+  const isHighFilm = name.includes("高脊薄膜");
+  const isLowFilm = name.includes("低脊薄膜");
+  const isNet = name.startsWith("防虫网");
+  const isCrop = materialName.includes("效果_作物冠层");
+  const isGround = name.includes("效果_农业地面");
+  return { isHighFilm, isLowFilm, isNet, isCrop, isGround };
+}
 
-  const fillLight = new THREE.DirectionalLight(0x72cfff, 2.5);
-  fillLight.position.set(-15, 9, 7);
-  scene.add(fillLight);
-
-  const rimLight = new THREE.DirectionalLight(0xc1e6ff, 3.1);
-  rimLight.position.set(1, 10, -17);
-  scene.add(rimLight);
-
-  const gltfLoader = new GLTFLoader();
-  const modelUrl = "./assets/model/high_low_ridge_structure.glb?v=1";
-  gltfLoader.load(
-    modelUrl,
-    (gltf) => {
-      structureModel = gltf.scene;
-      structureModel.updateMatrixWorld(true);
-      structureModel.traverse((child) => {
-        if (!child.isMesh) return;
-        child.castShadow = child.name !== "技术展示地台";
+const gltfLoader = new GLTFLoader();
+gltfLoader.load(
+  "./assets/model/high_low_ridge_effect.glb?v=effect-white-1",
+  (gltf) => {
+    importedModel = gltf.scene;
+    const removeObjects = [];
+    importedModel.traverse((child) => {
+      if (!child.isMesh) return;
+      const kind = applyEffectMaterial(child);
+      if (kind.isGround) {
+        removeObjects.push(child);
+        return;
+      }
+      if (kind.isHighFilm) {
+        child.material = makeFilmMaterial(0.24);
+        child.renderOrder = 4;
+        highFilms.push(child);
+      } else if (kind.isLowFilm) {
+        child.material = makeFilmMaterial(0.21);
+        child.renderOrder = 3;
+        lowFilms.push(child);
+      } else if (kind.isNet) {
+        child.material = makeInsectMaterial();
+        child.renderOrder = 2;
+        insectNets.push(child);
+      } else if (kind.isCrop) {
+        child.material = new THREE.MeshStandardMaterial({
+          color: 0x4d913f,
+          roughness: 0.79,
+          metalness: 0,
+          side: THREE.DoubleSide,
+        });
+        child.castShadow = true;
         child.receiveShadow = true;
+        cropMeshes.push(child);
+      } else {
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         for (const material of materials) {
-          material.envMapIntensity = material.name.includes("卷膜") ? 0.9 : 1.45;
-          material.needsUpdate = true;
+          if (material.name.includes("卷膜")) {
+            material.transparent = true;
+            material.opacity = 0.42;
+            material.roughness = 0.16;
+            material.depthWrite = false;
+            materialsOpacity.push([material, 0.42]);
+          } else {
+            material.envMapIntensity = 1.1;
+          }
+          if (material.metalness === undefined || !material.name.includes("卷膜")) steelMaterials.push(material);
         }
-      });
-      const bounds = new THREE.Box3().setFromObject(structureModel);
-      const center = bounds.getCenter(new THREE.Vector3());
-      structureModel.position.x -= center.x;
-      structureModel.position.z -= center.z;
-      structureModel.position.y -= bounds.min.y;
-      scene.add(structureModel);
-
-      viewerState.loaded = true;
-      document.documentElement.dataset.modelLoaded = "true";
-      loadingElement.classList.add("loaded");
-      resizeViewer();
-    },
-    (event) => {
-      if (!event.total) return;
-      loaderPercent.textContent = String(Math.round((event.loaded / event.total) * 100));
-    },
-    (error) => {
-      console.error(error);
-      loadingElement.classList.add("loaded");
-      modelError.hidden = false;
-      modelError.textContent = "三维模型载入失败，请刷新页面或下载 Blender 原始工程查看。";
-      document.documentElement.dataset.modelLoaded = "error";
-    },
-  );
-
-  const resizeObserver = new ResizeObserver(resizeViewer);
-  resizeObserver.observe(stage);
-  const visibilityObserver = new IntersectionObserver(
-    (entries) => {
-      viewerState.visible = entries[0].isIntersecting;
-    },
-    { threshold: 0.02 },
-  );
-  visibilityObserver.observe(stage);
-  resizeViewer();
-  animateViewer();
-}
-
-function resizeViewer() {
-  if (!renderer || !camera) return;
-  const width = Math.max(1, stage.clientWidth);
-  const height = Math.max(1, stage.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-}
-
-function setView(name, keepRotation = false) {
-  if (!controls || !camera) return;
-  const preset = VIEW_PRESETS[name];
-  if (!preset) return;
-  viewerState.view = name;
-  cameraButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === name));
-  if (!keepRotation) {
-    viewerState.rotate = false;
-    controls.autoRotate = false;
-    syncRotationButton();
-  }
-  tween = {
-    started: performance.now(),
-    duration: reducedMotion ? 1 : 880,
-    fromPosition: camera.position.clone(),
-    toPosition: preset.position.clone(),
-    fromTarget: controls.target.clone(),
-    toTarget: preset.target.clone(),
-  };
-}
-
-function syncRotationButton() {
-  rotateButton.classList.toggle("active", viewerState.rotate);
-  rotateButton.setAttribute("aria-pressed", String(viewerState.rotate));
-}
-
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function updateTween(now) {
-  if (!tween) return;
-  const t = Math.min(1, (now - tween.started) / tween.duration);
-  const eased = easeInOutCubic(t);
-  camera.position.lerpVectors(tween.fromPosition, tween.toPosition, eased);
-  controls.target.lerpVectors(tween.fromTarget, tween.toTarget, eased);
-  controls.update();
-  if (t >= 1) tween = null;
-}
-
-function animateViewer(now = performance.now()) {
-  requestAnimationFrame(animateViewer);
-  if (!renderer || !viewerState.visible) return;
-  updateTween(now);
-  if (!tween) controls.update();
-  renderer.render(scene, camera);
-}
-
-cameraButtons.forEach((button) => {
-  button.addEventListener("click", () => setView(button.dataset.view));
-});
-
-rotateButton.addEventListener("click", () => {
-  viewerState.rotate = !viewerState.rotate;
-  if (viewerState.rotate && viewerState.view !== "iso") {
-    viewerState.rotate = true;
-    setView("iso", true);
-  } else if (viewerState.rotate) {
-    // Resume orbiting from the current position.
-    tween = null;
-  }
-  controls.autoRotate = viewerState.rotate;
-  syncRotationButton();
-});
-
-wireButton.addEventListener("click", () => {
-  if (!structureModel) return;
-  viewerState.wireframe = !viewerState.wireframe;
-  structureModel.traverse((child) => {
-    if (!child.isMesh) return;
-    const materials = Array.isArray(child.material) ? child.material : [child.material];
-    for (const material of materials) {
-      material.wireframe = viewerState.wireframe;
-      material.needsUpdate = true;
-    }
-  });
-  wireButton.classList.toggle("active", viewerState.wireframe);
-  wireButton.setAttribute("aria-pressed", String(viewerState.wireframe));
-});
-
-resetButton.addEventListener("click", () => {
-  wireButton.classList.remove("active");
-  wireButton.setAttribute("aria-pressed", "false");
-  viewerState.wireframe = false;
-  if (structureModel) {
-    structureModel.traverse((child) => {
-      if (!child.isMesh) return;
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
-      for (const material of materials) material.wireframe = false;
+        child.castShadow = true;
+        child.receiveShadow = true;
+        structureMeshes.push(child);
+      }
     });
-  }
-  viewerState.rotate = !reducedMotion;
-  controls.autoRotate = viewerState.rotate;
-  syncRotationButton();
-  setView("iso", true);
-});
+    removeObjects.forEach((child) => child.parent?.remove(child));
+    importedModel.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(importedModel);
+    const center = box.getCenter(new THREE.Vector3());
+    importedModel.position.x -= center.x;
+    importedModel.position.z -= center.z;
+    importedModel.position.y -= box.min.y;
+    modelRoot.add(importedModel);
 
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && renderer && viewerState.visible) {
-    renderer.render(scene, camera);
-  }
-});
-
-rotateButton.setAttribute("aria-pressed", String(viewerState.rotate));
-initViewer();
-
-window.__structureAtlas = {
-  get viewer() {
-    return { renderer, scene, camera, controls, model: structureModel, state: viewerState };
+    updateSunVisual();
+    updateCoverVisuals();
+    buildLabels();
+    updateLabelsVisibility();
+    setCameraView(0, true);
+    document.documentElement.dataset.modelLoaded = "true";
+    document.documentElement.dataset.meshes = String(structureMeshes.length + cropMeshes.length + highFilms.length + lowFilms.length + insectNets.length);
+    loadingScreen.classList.add("hidden");
+    window.setTimeout(() => {
+      loadingScreen.remove();
+    }, 700);
   },
+  (event) => {
+    if (!event.total) return;
+    const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+    loadProgress.style.width = `${percent}%`;
+    loadPercent.textContent = `${percent}%`;
+  },
+  (error) => {
+    console.error(error);
+    loadingScreen.classList.add("hidden");
+    errorBanner.hidden = false;
+    errorText.textContent = "请确认 assets/model/high_low_ridge_effect.glb 存在，并通过本地服务器打开页面。";
+  },
+);
+
+const materialsOpacity = [];
+
+// ---------------------------------------------------------------------------
+// Labels
+// ---------------------------------------------------------------------------
+
+const labelData = [
+  { text: "日光主视觉 · 高低双脊", className: "", position: new THREE.Vector3(0, 6.85, 0), layer: "structure" },
+  { text: "C120×2.5 主拱", className: "mint", position: new THREE.Vector3(4.8, 5.55, 3.8), layer: "structure" },
+  { text: "JT120×55 几字形副拱", className: "mint", position: new THREE.Vector3(-4.7, 4.55, 4.4), layer: "structure" },
+  { text: "高脊透光薄膜", className: "film", position: new THREE.Vector3(-5.8, 5.45, -1.4), layer: "film" },
+  { text: "四周防虫网", className: "mint", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "insect" },
+  { text: "成排示范作物", className: "film", position: new THREE.Vector3(5.0, 0.62, 5.8), layer: "crops" },
+];
+const labels = [];
+
+function buildLabels() {
+  for (const item of labelData) {
+    const element = document.createElement("div");
+    element.className = `scene-label ${item.className}`.trim();
+    element.textContent = item.text;
+    labelsRoot.append(element);
+    labels.push({ ...item, element });
+  }
+}
+
+function layerIsVisible(layer) {
+  if (state.mode !== "solid") return layer === "structure" && state.structureOn;
+  if (layer === "film") return state.highFilmOn && state.highFilm > 0.01;
+  if (layer === "roof") return state.lowFilmOn && state.lowFilm > 0.01;
+  if (layer === "insect") return state.insectOn && state.insect > 0.01;
+  if (layer === "crops") return state.cropsOn && state.crops > 0.01;
+  return state.structureOn;
+}
+
+function updateLabelsVisibility() {
+  for (const label of labels) {
+    label.element.dataset.roleVisible =
+      state.labels && layerIsVisible(label.layer === "roof" ? "film" : label.layer) ? "1" : "0";
+  }
+}
+
+function updateLabels() {
+  if (!labels.length) return;
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  for (const label of labels) {
+    const visible =
+      label.element.dataset.roleVisible !== "0" &&
+      state.labels &&
+      !(window.innerWidth < 760 && (document.querySelector("#left-panel").classList.contains("open") || document.querySelector("#right-panel").classList.contains("open")));
+    if (!visible) {
+      label.element.style.opacity = "0";
+      continue;
+    }
+    const projected = label.position.clone().project(camera);
+    if (projected.z < -1 || projected.z > 1) {
+      label.element.style.opacity = "0";
+      continue;
+    }
+    const x = (projected.x * 0.5 + 0.5) * width;
+    const y = (-projected.y * 0.5 + 0.5) * height;
+    if (x < 12 || x > width - 12 || y < 12 || y > height - 12) {
+      label.element.style.opacity = "0";
+      continue;
+    }
+    label.element.style.opacity = "1";
+    label.element.style.transform = `translate3d(${x + 16}px, ${y - 8}px, 0)`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Effect-layer controls and daylight
+// ---------------------------------------------------------------------------
+
+const sunHourInput = document.querySelector("#sun-hour");
+const sunValue = document.querySelector("#sun-value");
+const filmInput = document.querySelector("#film-level");
+const lowFilmInput = document.querySelector("#shade-level");
+const insectInput = document.querySelector("#insect-level");
+const cropInput = document.querySelector("#crop-level");
+const filmValue = document.querySelector("#film-value");
+const lowFilmValue = document.querySelector("#shade-value");
+const insectValue = document.querySelector("#insect-value");
+const cropValue = document.querySelector("#crop-value");
+
+function setRangeFill(input) {
+  const min = Number(input.min || 0);
+  const max = Number(input.max || 100);
+  const percent = ((Number(input.value) - min) / (max - min)) * 100;
+  input.style.setProperty("--fill", `${percent}%`);
+}
+
+function formatHour(hour) {
+  const normalized = ((hour % 24) + 24) % 24;
+  const h = Math.floor(normalized);
+  const m = Math.floor((normalized - h) * 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function updateCoverVisuals() {
+  const solid = state.mode === "solid";
+  for (const mesh of highFilms) {
+    mesh.visible = solid && state.highFilmOn && state.highFilm > 0.01;
+    mesh.material.opacity = 0.24 * (state.highFilm / 100);
+  }
+  for (const mesh of lowFilms) {
+    mesh.visible = solid && state.lowFilmOn && state.lowFilm > 0.01;
+    mesh.material.opacity = 0.21 * (state.lowFilm / 100);
+  }
+  for (const mesh of insectNets) {
+    mesh.visible = solid && state.insectOn && state.insect > 0.01;
+    const fraction = state.insect / 100;
+    mesh.material.uniforms.uOpacity.value = 0.93 * fraction;
+    mesh.material.uniforms.uHoleOpacity.value = 0.055 * fraction;
+  }
+  for (const mesh of cropMeshes) {
+    mesh.visible = solid && state.cropsOn && state.crops > 0.01;
+    const scale = 0.001 + 0.999 * (state.crops / 100);
+    mesh.scale.setScalar(scale);
+  }
+  for (const mesh of structureMeshes) mesh.visible = state.structureOn;
+  const wire = state.mode === "exploded";
+  for (const material of steelMaterials) {
+    if ("wireframe" in material) material.wireframe = wire;
+  }
+  updateLabelsVisibility();
+  updateStatusText();
+}
+
+function updateStatusText() {
+  const describe = (on, value, label) => (!on || value <= 0.01 ? "已隐藏" : `${label} · ${Math.round(value)}%`);
+  const byId = (id) => document.getElementById(id);
+  byId("film-status").textContent = describe(state.highFilmOn, state.highFilm, "显示");
+  byId("roof-status").textContent = describe(state.lowFilmOn, state.lowFilm, "显示");
+  byId("insect-status").textContent = describe(state.insectOn, state.insect, "显示");
+  byId("crop-status").textContent =
+    !state.cropsOn || state.crops <= 0.01 ? "已隐藏" : `7 条 · ${Math.round(state.crops)}%`;
+  document.querySelectorAll(".layer-row").forEach((button) => {
+    const layer = button.dataset.layer;
+    const visible = layerIsVisible(layer);
+    button.classList.toggle("active", visible);
+    button.querySelector("em").textContent = visible ? "显示" : "隐藏";
+  });
+}
+
+function updateSunVisual() {
+  const hour = state.hour;
+  const angle = ((hour - 6) / 12) * Math.PI;
+  const elevation = Math.sin(angle);
+  const daylight = THREE.MathUtils.smoothstep(elevation, -0.06, 0.26);
+  const twilight = Math.max(0, 1 - Math.abs(elevation) * 4.3);
+  const azimuth = ((hour - 12) / 12) * Math.PI;
+  sun.position.set(Math.sin(azimuth) * 30, Math.max(1.8, Math.abs(elevation) * 37 + 2), -Math.cos(azimuth) * 27);
+  sun.intensity = 0.08 + 3.45 * daylight;
+  sun.color.setHex(0xffe4b8).lerp(new THREE.Color(0xffa45e), twilight * 0.6);
+  hemisphere.intensity = 0.42 + 1.35 * daylight;
+  rim.intensity = 0.34 + 1.12 * daylight;
+  moon.intensity = (1 - daylight) * 0.58;
+  renderer.toneMappingExposure = 0.74 + 0.42 * daylight;
+
+  const dayTop = new THREE.Color(0x7faec8);
+  const nightTop = new THREE.Color(0x071629);
+  const dayHorizon = new THREE.Color(0xc8d8d1);
+  const nightHorizon = new THREE.Color(0x173047);
+  const dayGround = new THREE.Color(0x66796a);
+  const nightGround = new THREE.Color(0x101c22);
+  skyUniforms.uTopColor.value.copy(nightTop).lerp(dayTop, daylight);
+  skyUniforms.uHorizonColor.value.copy(nightHorizon).lerp(dayHorizon, daylight);
+  skyUniforms.uGroundColor.value.copy(nightGround).lerp(dayGround, daylight);
+  skyUniforms.uSunDirection.value.copy(sun.position).normalize();
+  skyUniforms.uDaylight.value = daylight;
+  ground.material.color.copy(new THREE.Color(0x162a2c)).lerp(new THREE.Color(0x60766d), daylight);
+  scene.color = scene.color || new THREE.Color();
+  scene.background.copy(new THREE.Color(0x07131d)).lerp(new THREE.Color(0x395862), daylight);
+  scene.fog.color.copy(scene.background);
+  stars.material.opacity = (1 - daylight) * 0.68;
+  stars.visible = daylight < 0.98;
+
+  sunValue.textContent = formatHour(hour);
+  const symbol = daylight > 0.55 ? "DAY" : twilight > 0.15 ? "DUSK" : "NIGHT";
+  document.querySelector("#weather-symbol").textContent = symbol;
+  updateDaylightChart();
+}
+
+function updateDaylightChart() {
+  const outside = [];
+  const inside = [];
+  const xAt = (hour) => 18 + (hour / 24) * 244;
+  const yAt = (value) => 96 - THREE.MathUtils.clamp(value, 0, 1) * 78;
+  for (let hour = 0; hour <= 24; hour += 0.75) {
+    const elevation = Math.sin(((hour - 6) / 12) * Math.PI);
+    const daylight = THREE.MathUtils.smoothstep(elevation, -0.08, 0.3);
+    outside.push([xAt(hour), yAt(0.04 + daylight * 0.92)]);
+    inside.push([xAt(hour), yAt(0.03 + Math.pow(daylight, 0.82) * 0.72)]);
+  }
+  const path = (points) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const outsidePath = path(outside);
+  const insidePath = path(inside);
+  document.querySelector("#chart-outside").setAttribute("d", outsidePath);
+  document.querySelector("#chart-inside").setAttribute("d", insidePath);
+  document.querySelector("#chart-area").setAttribute("d", `${outsidePath} L${xAt(24)} 96 L${xAt(0)} 96 Z`);
+  const nowX = xAt(((state.hour % 24) + 24) % 24);
+  const nowLine = document.querySelector("#chart-now");
+  nowLine.setAttribute("x1", nowX);
+  nowLine.setAttribute("x2", nowX);
+}
+
+sunHourInput.addEventListener("input", () => {
+  state.hour = Number(sunHourInput.value);
+  state.tour = false;
+  syncTourButton();
+  setRangeFill(sunHourInput);
+  updateSunVisual();
+});
+
+filmInput.addEventListener("input", () => {
+  state.highFilm = Number(filmInput.value);
+  state.highFilmOn = state.highFilm > 0.01;
+  filmValue.textContent = `${state.highFilm}%`;
+  setRangeFill(filmInput);
+  updateCoverVisuals();
+});
+lowFilmInput.addEventListener("input", () => {
+  state.lowFilm = Number(lowFilmInput.value);
+  state.lowFilmOn = state.lowFilm > 0.01;
+  lowFilmValue.textContent = `${state.lowFilm}%`;
+  setRangeFill(lowFilmInput);
+  updateCoverVisuals();
+});
+insectInput.addEventListener("input", () => {
+  state.insect = Number(insectInput.value);
+  state.insectOn = state.insect > 0.01;
+  insectValue.textContent = `${state.insect}%`;
+  setRangeFill(insectInput);
+  updateCoverVisuals();
+});
+cropInput.addEventListener("input", () => {
+  state.crops = Number(cropInput.value);
+  state.cropsOn = state.crops > 0.01;
+  cropValue.textContent = `${state.crops}%`;
+  setRangeFill(cropInput);
+  updateCoverVisuals();
+});
+
+document.querySelectorAll(".layer-row").forEach((button) => {
+  button.addEventListener("click", () => {
+    const layer = button.dataset.layer;
+    if (layer === "film") state.highFilmOn = !state.highFilmOn;
+    if (layer === "roof") state.lowFilmOn = !state.lowFilmOn;
+    if (layer === "insect") state.insectOn = !state.insectOn;
+    if (layer === "crops") state.cropsOn = !state.cropsOn;
+    if (layer === "structure") state.structureOn = !state.structureOn;
+    updateCoverVisuals();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Modes, camera tween and tour
+// ---------------------------------------------------------------------------
+
+function applyMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll(".mode-button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.mode === mode);
+  });
+  updateCoverVisuals();
+}
+document.querySelectorAll(".mode-button").forEach((button) => {
+  button.addEventListener("click", () => applyMode(button.dataset.mode));
+});
+
+const cameraTween = {
+  active: false,
+  startedAt: 0,
+  duration: 950,
+  fromPosition: new THREE.Vector3(),
+  toPosition: new THREE.Vector3(),
+  fromTarget: new THREE.Vector3(),
+  toTarget: new THREE.Vector3(),
 };
+
+function setCameraView(index, immediate = false) {
+  state.cameraIndex = ((index % cameraViews.length) + cameraViews.length) % cameraViews.length;
+  const view = cameraViews[state.cameraIndex];
+  document.querySelectorAll(".camera-button").forEach((button) => {
+    button.classList.toggle("active", Number(button.dataset.view) === state.cameraIndex);
+  });
+  if (immediate) {
+    camera.position.copy(view.position);
+    controls.target.copy(view.target);
+    controls.update();
+    cameraTween.active = false;
+    return;
+  }
+  cameraTween.active = true;
+  cameraTween.startedAt = performance.now();
+  cameraTween.fromPosition.copy(camera.position);
+  cameraTween.toPosition.copy(view.position);
+  cameraTween.fromTarget.copy(controls.target);
+  cameraTween.toTarget.copy(view.target);
+}
+
+function updateCameraTween(now) {
+  if (!cameraTween.active) return;
+  const t = Math.min(1, (now - cameraTween.startedAt) / cameraTween.duration);
+  const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  camera.position.lerpVectors(cameraTween.fromPosition, cameraTween.toPosition, eased);
+  controls.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, eased);
+  if (t >= 1) cameraTween.active = false;
+}
+
+document.querySelectorAll(".camera-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.tour = false;
+    syncTourButton();
+    setCameraView(Number(button.dataset.view));
+  });
+});
+
+const tourButton = document.querySelector("#btn-tour");
+function syncTourButton() {
+  tourButton.classList.toggle("active", state.tour);
+  tourButton.setAttribute("aria-pressed", String(state.tour));
+}
+tourButton.addEventListener("click", () => {
+  state.tour = !state.tour;
+  syncTourButton();
+});
+
+const labelsButton = document.querySelector("#btn-labels");
+labelsButton.addEventListener("click", () => {
+  state.labels = !state.labels;
+  labelsButton.classList.toggle("active", state.labels);
+  labelsButton.textContent = `标注 ${state.labels ? "ON" : "OFF"}`;
+  updateLabelsVisibility();
+});
+
+document.querySelector("#btn-reset").addEventListener("click", () => {
+  state.hour = 12;
+  state.highFilm = 100;
+  state.lowFilm = 100;
+  state.insect = 100;
+  state.crops = 100;
+  state.highFilmOn = true;
+  state.lowFilmOn = true;
+  state.insectOn = true;
+  state.cropsOn = true;
+  state.structureOn = true;
+  state.labels = true;
+  state.tour = true;
+  sunHourInput.value = "12";
+  filmInput.value = "100";
+  lowFilmInput.value = "100";
+  insectInput.value = "100";
+  cropInput.value = "100";
+  [sunHourInput, filmInput, lowFilmInput, insectInput, cropInput].forEach(setRangeFill);
+  sunValue.textContent = "12:00";
+  filmValue.textContent = "100%";
+  lowFilmValue.textContent = "100%";
+  insectValue.textContent = "100%";
+  cropValue.textContent = "100%";
+  labelsButton.classList.add("active");
+  labelsButton.textContent = "标注 ON";
+  syncTourButton();
+  applyMode("solid");
+  setCameraView(0);
+  updateSunVisual();
+});
+
+// Help dialog and mobile panels.
+const helpDialog = document.querySelector("#help-dialog");
+document.querySelector("#btn-help").addEventListener("click", () => helpDialog.showModal());
+document.querySelector("#btn-close-help").addEventListener("click", () => helpDialog.close());
+helpDialog.addEventListener("click", (event) => {
+  if (event.target === helpDialog) helpDialog.close();
+});
+const leftPanel = document.querySelector("#left-panel");
+const rightPanel = document.querySelector("#right-panel");
+document.querySelector("#btn-mobile-left").addEventListener("click", () => {
+  leftPanel.classList.toggle("open");
+  rightPanel.classList.remove("open");
+});
+document.querySelector("#btn-mobile-right").addEventListener("click", () => {
+  rightPanel.classList.toggle("open");
+  leftPanel.classList.remove("open");
+});
+
+window.addEventListener("keydown", (event) => {
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement) return;
+  if (/^[1-6]$/.test(event.key)) {
+    state.tour = false;
+    syncTourButton();
+    setCameraView(Number(event.key) - 1);
+  }
+  const key = event.key.toLowerCase();
+  if (key === "s") applyMode("solid");
+  if (key === "c") applyMode("cutaway");
+  if (key === "w" || key === "e") applyMode("exploded");
+  if (key === "l") labelsButton.click();
+  if (event.code === "Space") {
+    event.preventDefault();
+    state.tour = !state.tour;
+    syncTourButton();
+  }
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let autoTourElapsed = 0;
+const clock = new THREE.Clock();
+function animate() {
+  const delta = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+  const elapsed = clock.elapsedTime;
+  if (state.tour) {
+    state.hour = (state.hour + delta * 0.11) % 24;
+    sunHourInput.value = state.hour.toFixed(1);
+    setRangeFill(sunHourInput);
+    updateSunVisual();
+    autoTourElapsed += delta;
+    if (autoTourElapsed > 8.5) {
+      autoTourElapsed = 0;
+      setCameraView((state.cameraIndex + 1) % cameraViews.length);
+    }
+  }
+  updateCameraTween(now);
+  controls.update();
+  if (importedModel) {
+    skyDome.position.copy(camera.position);
+    updateLabels();
+  }
+  renderer.render(scene, camera);
+  canvas.dataset.cameraPosition = camera.position.toArray().map((value) => value.toFixed(3)).join(",");
+  requestAnimationFrame(animate);
+}
+
+[sunHourInput, filmInput, lowFilmInput, insectInput, cropInput].forEach(setRangeFill);
+syncTourButton();
+updateSunVisual();
+document.documentElement.dataset.appStage = "controls-ready";
+window.__ridgeEffectDemo = { scene, camera, renderer, controls, state, cameraViews, get model() { return importedModel; } };
+animate();
