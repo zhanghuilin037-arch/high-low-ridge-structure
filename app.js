@@ -194,6 +194,7 @@ scene.add(modelRoot);
 const highFilms = [];
 const lowFilms = [];
 const gableNets = [];
+const gableFilms = [];
 const sideNets = [];
 const cropMeshes = [];
 const structureMeshes = [];
@@ -329,6 +330,51 @@ function makeBlackFilmMaterial() {
   });
 }
 
+const gableFilmFragmentShader = `
+  varying vec3 vLocalPosition;
+  varying vec3 vViewNormal;
+  varying vec3 vViewPosition;
+  uniform vec3 uColor;
+  uniform float uCoverage;
+  uniform float uMinY;
+  uniform float uMaxY;
+  uniform float uOpacity;
+  uniform float uSheen;
+  void main() {
+    float deployedMinY = mix(uMaxY, uMinY, uCoverage);
+    if (vLocalPosition.y < deployedMinY - 0.007) discard;
+    vec3 normal = normalize(vViewNormal);
+    vec3 viewDirection = normalize(vViewPosition);
+    float facing = abs(dot(normal, viewDirection));
+    float fresnel = pow(1.0 - facing, 2.0);
+    float fold = 0.5 + 0.5 * sin(vLocalPosition.x * 2.35 + vLocalPosition.y * 1.45);
+    float drift = 0.5 + 0.5 * sin(vLocalPosition.x * 0.78 - vLocalPosition.y * 2.2);
+    vec3 milkyBody = uColor * (0.90 + fold * 0.08);
+    vec3 sheen = mix(uColor, vec3(1.0), 0.42);
+    vec3 color = mix(milkyBody, sheen, clamp(fresnel * 0.62 + drift * 0.08, 0.0, 1.0));
+    float alpha = uOpacity + fresnel * uSheen + fold * 0.018;
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.46));
+  }
+`;
+
+function makeGableFilmMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(0xe7f0ed) },
+      uCoverage: { value: 1 },
+      uMinY: { value: 0 },
+      uMaxY: { value: 6.6 },
+      uOpacity: { value: 0.17 },
+      uSheen: { value: 0.14 },
+    },
+    vertexShader: blackFilmVertexShader,
+    fragmentShader: gableFilmFragmentShader,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+}
+
 function applyEffectMaterial(child) {
   const name = child.name || "";
   const materialName = child.material?.name || "";
@@ -354,12 +400,64 @@ function makeRollerShaft(radius, color, length, axis) {
   return mesh;
 }
 
+function buildRoofFilmProfile(mesh) {
+  const position = mesh.geometry.attributes.position;
+  const box = mesh.geometry.boundingBox;
+  const endZ = box.max.z;
+  const samples = [];
+  for (let i = 0; i < position.count; i += 1) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+    if (Math.abs(z - endZ) > 0.0005) continue;
+    samples.push([y, x]);
+  }
+  samples.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const profile = [];
+  for (const [y, x] of samples) {
+    const previous = profile[profile.length - 1];
+    if (!previous || Math.abs(previous[0] - y) > 0.0004 || Math.abs(previous[1] - x) > 0.0004) {
+      profile.push([y, x]);
+    }
+  }
+  return profile;
+}
+
+function sampleRoofProfileX(info, boundaryY) {
+  const profile = info.profile;
+  if (!profile?.length) {
+    const ridgeX = info.category === "high" ? info.maxX : info.minX;
+    const eaveX = info.category === "high" ? info.minX : info.maxX;
+    return THREE.MathUtils.lerp(ridgeX, eaveX, (boundaryY - info.maxY) / (info.minY - info.maxY));
+  }
+  if (boundaryY <= profile[0][0]) return profile[0][1];
+  const last = profile[profile.length - 1];
+  if (boundaryY >= last[0]) return last[1];
+  let low = 0;
+  let high = profile.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (profile[middle][0] <= boundaryY) low = middle;
+    else high = middle;
+  }
+  const a = profile[low];
+  const b = profile[high];
+  const t = (boundaryY - a[0]) / Math.max(1e-7, b[0] - a[0]);
+  return THREE.MathUtils.lerp(a[1], b[1], t);
+}
+
 function attachCoverRoller(mesh, material, category) {
   mesh.geometry.computeBoundingBox();
   const b = mesh.geometry.boundingBox;
   material.uniforms.uMinY.value = b.min.y;
   material.uniforms.uMaxY.value = b.max.y;
-  const info = { mesh, material, minY: b.min.y, maxY: b.max.y, minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z };
+  const info = {
+    mesh, material, category,
+    minY: b.min.y, maxY: b.max.y,
+    minX: b.min.x, maxX: b.max.x,
+    minZ: b.min.z, maxZ: b.max.z,
+    profile: category === "high" || category === "low" ? buildRoofFilmProfile(mesh) : null,
+  };
   const isRoof = category === "high" || category === "low";
   const roller = makeRollerShaft(
     isRoof ? 0.115 : 0.085,
@@ -382,12 +480,10 @@ function updateRollerPosition(roller, coverage) {
   if (!info) return;
   const clamped = THREE.MathUtils.clamp(coverage, 0, 1);
   const boundaryY = THREE.MathUtils.lerp(info.maxY, info.minY, clamped);
-  if (category === "high") {
-    // High ridge: eave at −X rolls uphill toward the high ridge near +X.
-    roller.position.set(THREE.MathUtils.lerp(info.maxX, info.minX, clamped), boundaryY, (info.minZ + info.maxZ) * 0.5);
-  } else if (category === "low") {
-    // Low ridge: eave at +X rolls uphill toward the low ridge near −X.
-    roller.position.set(THREE.MathUtils.lerp(info.minX, info.maxX, clamped), boundaryY, (info.minZ + info.maxZ) * 0.5);
+  if (category === "high" || category === "low") {
+    // Follow the actual curved exterior film profile. The shaft rides on the
+    // membrane surface and reaches the ridge crest at zero coverage.
+    roller.position.set(sampleRoofProfileX(info, boundaryY), boundaryY, (info.minZ + info.maxZ) * 0.5);
   } else {
     // North/south gable shade nets roll from the eave upward.
     roller.position.set((info.minX + info.maxX) * 0.5, boundaryY, (info.minZ + info.maxZ) * 0.5);
@@ -401,6 +497,7 @@ gltfLoader.load(
   (gltf) => {
     importedModel = gltf.scene;
     const removeObjects = [];
+    const pendingGableFilms = [];
     importedModel.traverse((child) => {
       if (!child.isMesh) return;
       if (child.userData.isCoverRoller) return;
@@ -424,16 +521,24 @@ gltfLoader.load(
       } else if (kind.isNet) {
         child.renderOrder = 2;
         if (kind.isGableNet) {
-          // White semi-transparent grid shade net on both gables, rolled by shafts.
+          // Soft off-white translucent grid on both gables, rolled by shafts.
           child.material = makeNetMaterial({
-            color: 0xf1f3f0,
-            gridSize: 0.19,
-            lineWidth: 0.032,
-            lineOpacity: 0.90,
-            holeOpacity: 0.045,
+            color: 0xd3dcda,
+            gridSize: 0.165,
+            lineWidth: 0.026,
+            lineOpacity: 0.56,
+            holeOpacity: 0.022,
           });
           gableNets.push(child);
           attachCoverRoller(child, child.material, "gable");
+          // Add the milky transparent film just inside the grid on each gable.
+          const innerFilm = new THREE.Mesh(child.geometry, makeGableFilmMaterial());
+          innerFilm.name = `${child.name}_内侧乳白透明膜`;
+          innerFilm.material.uniforms.uMinY.value = child.material.uniforms.uMinY.value;
+          innerFilm.material.uniforms.uMaxY.value = child.material.uniforms.uMaxY.value;
+          innerFilm.renderOrder = 1;
+          innerFilm.userData.isGableFilm = true;
+          pendingGableFilms.push({ film: innerFilm, source: child });
         } else {
           // The two longitudinal side walls use a quieter static grey insect mesh.
           child.material = makeNetMaterial({
@@ -475,6 +580,15 @@ gltfLoader.load(
       }
     });
     removeObjects.forEach((child) => child.parent?.remove(child));
+    for (const { film, source } of pendingGableFilms) {
+      film.position.copy(source.position);
+      film.quaternion.copy(source.quaternion);
+      film.scale.copy(source.scale);
+      // North gable is at raw Z=-10, south at +10; inset each film toward the interior.
+      film.position.z += source.name.includes("北") ? 0.045 : -0.045;
+      importedModel.add(film);
+      gableFilms.push(film);
+    }
     importedModel.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(importedModel);
     const center = box.getCenter(new THREE.Vector3());
@@ -522,7 +636,7 @@ const labelData = [
   { text: "C120×2.5 主拱", className: "mint", position: new THREE.Vector3(4.8, 5.55, 3.8), layer: "structure" },
   { text: "JT120×55 几字形副拱", className: "mint", position: new THREE.Vector3(-4.7, 4.55, 4.4), layer: "structure" },
   { text: "高脊黑色透明薄膜", className: "film", position: new THREE.Vector3(-5.8, 5.45, -1.4), layer: "film" },
-  { text: "山墙白色遮阳网", className: "mint", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "insect" },
+  { text: "山墙防虫网 + 乳白透明膜", className: "mint", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "insect" },
 ];
 const labels = [];
 
@@ -621,6 +735,10 @@ function updateCoverVisuals() {
     mesh.material.uniforms.uCoverage.value = lowCoverage;
   }
   for (const mesh of gableNets) {
+    mesh.visible = solid && state.insectOn && state.insect > 0.01;
+    mesh.material.uniforms.uCoverage.value = gableCoverage;
+  }
+  for (const mesh of gableFilms) {
     mesh.visible = solid && state.insectOn && state.insect > 0.01;
     mesh.material.uniforms.uCoverage.value = gableCoverage;
   }
@@ -735,21 +853,21 @@ sunHourInput.addEventListener("input", () => {
 
 filmInput.addEventListener("input", () => {
   state.highFilm = Number(filmInput.value);
-  state.highFilmOn = state.highFilm > 0.01;
+  state.highFilmOn = true;
   filmValue.textContent = `${state.highFilm}%`;
   setRangeFill(filmInput);
   updateCoverVisuals();
 });
 lowFilmInput.addEventListener("input", () => {
   state.lowFilm = Number(lowFilmInput.value);
-  state.lowFilmOn = state.lowFilm > 0.01;
+  state.lowFilmOn = true;
   lowFilmValue.textContent = `${state.lowFilm}%`;
   setRangeFill(lowFilmInput);
   updateCoverVisuals();
 });
 insectInput.addEventListener("input", () => {
   state.insect = Number(insectInput.value);
-  state.insectOn = state.insect > 0.01;
+  state.insectOn = true;
   insectValue.textContent = `${state.insect}%`;
   setRangeFill(insectInput);
   updateCoverVisuals();

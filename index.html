@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、黑色半透明薄膜、白色山墙遮阳网与卷膜轴收放控制。"
+      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、黑色半透明薄膜、山墙半透明防虫网与乳白透明膜、屋脊卷膜轴收放控制。"
     />
     <title>高低双脊 · 大跨结构效果版三维演示</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
@@ -90,12 +90,12 @@
 
           <section class="control-group">
             <div class="control-label">
-              <span>山墙遮阳网收放</span>
+              <span>山墙防虫网收放</span>
               <output id="insect-value">100%</output>
             </div>
             <input id="insect-level" class="range range-mint" type="range" min="0" max="100" value="100" />
             <div class="control-meta">
-              <span>白色网格 · 半透明 · 卷轴收放</span>
+              <span>半透明浅白网格 + 内侧乳白透明膜</span>
               <span class="material-key insect-key"></span>
             </div>
           </section>
@@ -108,7 +108,7 @@
               <span>02</span><strong>低脊黑色薄膜</strong><em>显示</em>
             </button>
             <button class="layer-row active" type="button" data-layer="insect">
-              <span>03</span><strong>山墙白色遮阳网</strong><em>显示</em>
+              <span>03</span><strong>山墙防虫网复合层</strong><em>显示</em>
             </button>
             <button class="layer-row active" type="button" data-layer="structure">
               <span>04</span><strong>钢结构骨架</strong><em>显示</em>
@@ -191,7 +191,7 @@
             </div>
             <div class="status-row"><span>高脊黑色薄膜</span><strong id="film-status">展开 · 100%</strong></div>
             <div class="status-row"><span>低脊黑色薄膜</span><strong id="roof-status">展开 · 100%</strong></div>
-            <div class="status-row"><span>山墙白色遮阳网</span><strong id="insect-status">展开 · 100%</strong></div>
+            <div class="status-row"><span>山墙防虫网 + 透明膜</span><strong id="insect-status">展开 · 100%</strong></div>
             <div class="status-row"><span>钢结构骨架</span><strong>18 组 · 日光效果</strong></div>
           </section>
         </aside>
@@ -293,6 +293,6 @@
         }
       }
     </script>
-    <script type="module" src="./app.js?v=effect-rollers-3"></script>
+    <script type="module" src="./app.js?v=effect-rollers-4"></script>
   </body>
 </html>
