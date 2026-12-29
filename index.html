@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、高脊低脊及山墙透明薄膜、屋脊卷膜轴收放控制。"
+      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、高脊低脊山墙及通风口透明薄膜、屋脊与通风口专用卷膜轴收放控制。"
     />
     <title>高低双脊 · 大跨结构效果版三维演示</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
@@ -52,7 +52,7 @@
           <div class="panel-heading">
             <span class="section-code">01 / EFFECT CONTROLS</span>
             <h2>日光与卷膜</h2>
-            <p>屋面膜与山墙膜的滑杆通过卷膜轴控制实际收放，不改变材料透明度。</p>
+            <p>屋面膜、山墙膜与通风口膜分别由专用卷膜轴控制收放，不改变材料透明度。</p>
           </div>
 
           <section class="control-group sun-control">
@@ -100,6 +100,18 @@
             </div>
           </section>
 
+          <section class="control-group">
+            <div class="control-label">
+              <span>顶部通风口透明薄膜</span>
+              <output id="vent-value">100%</output>
+            </div>
+            <input id="vent-level" class="range range-cyan" type="range" min="0" max="100" value="100" />
+            <div class="control-meta">
+              <span>高低脊通风口 · 小型专用卷轴</span>
+              <span class="live-state"><i></i>联动中</span>
+            </div>
+          </section>
+
           <div class="layer-list" aria-label="图层快捷开关">
             <button class="layer-row active" type="button" data-layer="film">
               <span>01</span><strong>高脊透明薄膜</strong><em>显示</em>
@@ -110,8 +122,11 @@
             <button class="layer-row active" type="button" data-layer="insect">
               <span>03</span><strong>山墙透明薄膜</strong><em>显示</em>
             </button>
+            <button class="layer-row active" type="button" data-layer="vent">
+              <span>04</span><strong>通风口透明薄膜</strong><em>显示</em>
+            </button>
             <button class="layer-row active" type="button" data-layer="structure">
-              <span>04</span><strong>钢结构骨架</strong><em>显示</em>
+              <span>05</span><strong>钢结构骨架</strong><em>显示</em>
             </button>
           </div>
         </aside>
@@ -192,6 +207,7 @@
             <div class="status-row"><span>高脊透明薄膜</span><strong id="film-status">展开 · 100%</strong></div>
             <div class="status-row"><span>低脊透明薄膜</span><strong id="roof-status">展开 · 100%</strong></div>
             <div class="status-row"><span>山墙透明薄膜</span><strong id="insect-status">展开 · 100%</strong></div>
+            <div class="status-row"><span>通风口透明薄膜</span><strong id="vent-status">展开 · 100%</strong></div>
             <div class="status-row"><span>钢结构骨架</span><strong>18 组 · 日光效果</strong></div>
           </section>
         </aside>
@@ -293,6 +309,6 @@
         }
       }
     </script>
-    <script type="module" src="./app.js?v=effect-transparent-6"></script>
+    <script type="module" src="./app.js?v=effect-vent-8"></script>
   </body>
 </html>

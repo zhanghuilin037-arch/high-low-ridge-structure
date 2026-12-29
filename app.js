@@ -17,9 +17,11 @@ const state = {
   highFilm: 100,
   lowFilm: 100,
   insect: 100,
+  vent: 100,
   highFilmOn: true,
   lowFilmOn: true,
   insectOn: true,
+  ventOn: true,
   structureOn: true,
   mode: "solid",
   labels: true,
@@ -195,6 +197,7 @@ const highFilms = [];
 const lowFilms = [];
 const gableFilms = [];
 const sideNets = [];
+const ventFilms = [];
 const cropMeshes = [];
 const structureMeshes = [];
 const steelMaterials = [];
@@ -383,7 +386,9 @@ function applyEffectMaterial(child) {
   const isGableNet = isNet && name.includes("山墙");
   const isCrop = materialName.includes("效果_作物冠层");
   const isGround = name.includes("效果_农业地面");
-  return { isHighFilm, isLowFilm, isNet, isGableNet, isCrop, isGround };
+  const isVentLegacyShaft = name.includes("通风卷膜轴");
+  const isVentFilm = name.includes("通风卷膜") && !isVentLegacyShaft;
+  return { isHighFilm, isLowFilm, isNet, isGableNet, isCrop, isGround, isVentFilm, isVentLegacyShaft };
 }
 
 function makeRollerShaft(radius, color, length, axis) {
@@ -473,11 +478,12 @@ function attachCoverRoller(mesh, material, category) {
     profile: category === "high" || category === "low" ? buildRoofFilmProfile(mesh) : null,
   };
   const isRoof = category === "high" || category === "low";
+  const isVent = category === "vent";
   const roller = makeRollerShaft(
-    isRoof ? 0.115 : 0.085,
-    isRoof ? 0x9bb9b8 : 0xd2d9d6,
-    isRoof ? Math.abs(b.max.z - b.min.z) * 0.986 : Math.abs(b.max.x - b.min.x) * 0.986,
-    isRoof ? "z" : "x",
+    isRoof ? 0.115 : isVent ? 0.052 : 0.085,
+    isRoof ? 0x9bb9b8 : isVent ? 0xb9d7da : 0xd2d9d6,
+    isRoof || isVent ? Math.abs(b.max.z - b.min.z) * (isVent ? 0.994 : 0.986) : Math.abs(b.max.x - b.min.x) * 0.986,
+    isRoof || isVent ? "z" : "x",
   );
   roller.userData.coverCategory = category;
   roller.userData.coverInfo = info;
@@ -504,11 +510,18 @@ function updateRollerPosition(roller, coverage) {
       boundaryY + contact.ny * radius,
       (info.minZ + info.maxZ) * 0.5,
     );
-  } else {
-    // North/south gable shade nets roll from the eave upward.
+  } else if (category === "gable") {
+    // North/south gable transparent films roll from the eave upward.
     const centreZ = (info.minZ + info.maxZ) * 0.5;
     const outwardZ = centreZ < 0 ? -1 : 1;
     roller.position.set((info.minX + info.maxX) * 0.5, boundaryY, centreZ + outwardZ * roller.userData.rollerRadius);
+  } else {
+    // Dedicated small roller for the high–low ridge ventilation film.
+    roller.position.set(
+      (info.minX + info.maxX) * 0.5 + roller.userData.rollerRadius,
+      boundaryY,
+      (info.minZ + info.maxZ) * 0.5,
+    );
   }
   roller.visible = true;
 }
@@ -524,6 +537,12 @@ gltfLoader.load(
       if (child.userData.isCoverRoller) return;
       const kind = applyEffectMaterial(child);
       if (kind.isGround) {
+        removeObjects.push(child);
+        return;
+      }
+      // The source model contains a long generic shaft mesh. It is replaced by
+      // the dedicated compact vent roller created by attachCoverRoller().
+      if (kind.isVentLegacyShaft) {
         removeObjects.push(child);
         return;
       }
@@ -556,6 +575,22 @@ gltfLoader.load(
           child.material.uniforms.uColor.value.setHex(0xb8d7da);
           child.material.uniforms.uOpacity.value = 0.16;
           child.material.uniforms.uSheen.value = 0.22;
+          child.renderOrder = 3;
+          sideNets.push(child);
+        }
+      } else if (kind.isVentFilm) {
+        child.material = makeTransparentFilmMaterial();
+        if (child.name.includes("高低脊通风卷膜")) {
+          child.material.uniforms.uColor.value.setHex(0xd7eff1);
+          child.material.uniforms.uOpacity.value = 0.20;
+          child.material.uniforms.uSheen.value = 0.28;
+          child.renderOrder = 4;
+          ventFilms.push(child);
+          attachCoverRoller(child, child.material, "vent");
+        } else {
+          child.material.uniforms.uColor.value.setHex(0xbfe0e4);
+          child.material.uniforms.uOpacity.value = 0.17;
+          child.material.uniforms.uSheen.value = 0.23;
           child.renderOrder = 3;
           sideNets.push(child);
         }
@@ -604,7 +639,7 @@ gltfLoader.load(
     setCameraView(0, true);
     document.documentElement.dataset.modelLoaded = "true";
     document.documentElement.dataset.meshes = String(
-      structureMeshes.length + cropMeshes.length + highFilms.length + lowFilms.length + gableFilms.length + sideNets.length,
+      structureMeshes.length + cropMeshes.length + highFilms.length + lowFilms.length + gableFilms.length + ventFilms.length + sideNets.length,
     );
     loadingScreen.classList.add("hidden");
     window.setTimeout(() => {
@@ -637,6 +672,7 @@ const labelData = [
   { text: "JT120×55 几字形副拱", className: "mint", position: new THREE.Vector3(-4.7, 4.55, 4.4), layer: "structure" },
   { text: "高脊透明薄膜", className: "film", position: new THREE.Vector3(-5.8, 5.45, -1.4), layer: "film" },
   { text: "山墙透明薄膜", className: "film", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "insect" },
+  { text: "通风口透明薄膜 · 专用小卷轴", className: "film", position: new THREE.Vector3(1.0, 6.08, 1.2), layer: "vent" },
 ];
 const labels = [];
 
@@ -655,6 +691,7 @@ function layerIsVisible(layer) {
   if (layer === "film") return state.highFilmOn && state.highFilm > 0.01;
   if (layer === "roof") return state.lowFilmOn && state.lowFilm > 0.01;
   if (layer === "insect") return state.insectOn && state.insect > 0.01;
+  if (layer === "vent") return state.ventOn && state.vent > 0.01;
   return state.structureOn;
 }
 
@@ -703,9 +740,11 @@ const sunValue = document.querySelector("#sun-value");
 const filmInput = document.querySelector("#film-level");
 const lowFilmInput = document.querySelector("#shade-level");
 const insectInput = document.querySelector("#insect-level");
+const ventInput = document.querySelector("#vent-level");
 const filmValue = document.querySelector("#film-value");
 const lowFilmValue = document.querySelector("#shade-value");
 const insectValue = document.querySelector("#insect-value");
+const ventValue = document.querySelector("#vent-value");
 
 function setRangeFill(input) {
   const min = Number(input.min || 0);
@@ -726,6 +765,7 @@ function updateCoverVisuals() {
   const highCoverage = state.highFilm / 100;
   const lowCoverage = state.lowFilm / 100;
   const gableCoverage = state.insect / 100;
+  const ventCoverage = state.vent / 100;
   for (const mesh of highFilms) {
     mesh.visible = solid && state.highFilmOn && state.highFilm > 0.01;
     mesh.material.uniforms.uCoverage.value = highCoverage;
@@ -737,6 +777,10 @@ function updateCoverVisuals() {
   for (const mesh of gableFilms) {
     mesh.visible = solid && state.insectOn && state.insect > 0.01;
     mesh.material.uniforms.uCoverage.value = gableCoverage;
+  }
+  for (const mesh of ventFilms) {
+    mesh.visible = solid && state.ventOn && state.vent > 0.01;
+    mesh.material.uniforms.uCoverage.value = ventCoverage;
   }
   for (const mesh of sideNets) mesh.visible = solid;
   // Crops are fixed set dressing: no slider, no scaling, no visibility control.
@@ -754,9 +798,12 @@ function updateCoverVisuals() {
     } else if (category === "low") {
       updateRollerPosition(roller, lowCoverage);
       roller.visible = solid && state.lowFilmOn;
-    } else {
+    } else if (category === "gable") {
       updateRollerPosition(roller, gableCoverage);
       roller.visible = solid && state.insectOn;
+    } else {
+      updateRollerPosition(roller, ventCoverage);
+      roller.visible = solid && state.ventOn;
     }
   }
   updateLabelsVisibility();
@@ -769,6 +816,7 @@ function updateStatusText() {
   byId("film-status").textContent = describe(state.highFilmOn, state.highFilm);
   byId("roof-status").textContent = describe(state.lowFilmOn, state.lowFilm);
   byId("insect-status").textContent = describe(state.insectOn, state.insect);
+  byId("vent-status").textContent = describe(state.ventOn, state.vent);
   document.querySelectorAll(".layer-row").forEach((button) => {
     const layer = button.dataset.layer;
     const visible = layerIsVisible(layer);
@@ -868,12 +916,20 @@ insectInput.addEventListener("input", () => {
   setRangeFill(insectInput);
   updateCoverVisuals();
 });
+ventInput.addEventListener("input", () => {
+  state.vent = Number(ventInput.value);
+  state.ventOn = true;
+  ventValue.textContent = `${state.vent}%`;
+  setRangeFill(ventInput);
+  updateCoverVisuals();
+});
 document.querySelectorAll(".layer-row").forEach((button) => {
   button.addEventListener("click", () => {
     const layer = button.dataset.layer;
     if (layer === "film") state.highFilmOn = !state.highFilmOn;
     if (layer === "roof") state.lowFilmOn = !state.lowFilmOn;
     if (layer === "insect") state.insectOn = !state.insectOn;
+    if (layer === "vent") state.ventOn = !state.ventOn;
     if (layer === "structure") state.structureOn = !state.structureOn;
     updateCoverVisuals();
   });
@@ -965,9 +1021,11 @@ document.querySelector("#btn-reset").addEventListener("click", () => {
   state.highFilm = 100;
   state.lowFilm = 100;
   state.insect = 100;
+  state.vent = 100;
   state.highFilmOn = true;
   state.lowFilmOn = true;
   state.insectOn = true;
+  state.ventOn = true;
   state.structureOn = true;
   state.labels = true;
   state.tour = true;
@@ -975,11 +1033,13 @@ document.querySelector("#btn-reset").addEventListener("click", () => {
   filmInput.value = "100";
   lowFilmInput.value = "100";
   insectInput.value = "100";
-  [sunHourInput, filmInput, lowFilmInput, insectInput].forEach(setRangeFill);
+  ventInput.value = "100";
+  [sunHourInput, filmInput, lowFilmInput, insectInput, ventInput].forEach(setRangeFill);
   sunValue.textContent = "12:00";
   filmValue.textContent = "100%";
   lowFilmValue.textContent = "100%";
   insectValue.textContent = "100%";
+  ventValue.textContent = "100%";
   labelsButton.classList.add("active");
   labelsButton.textContent = "标注 ON";
   syncTourButton();
@@ -1060,7 +1120,7 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-[sunHourInput, filmInput, lowFilmInput, insectInput].forEach(setRangeFill);
+[sunHourInput, filmInput, lowFilmInput, insectInput, ventInput].forEach(setRangeFill);
 syncTourButton();
 updateSunVisual();
 document.documentElement.dataset.appStage = "controls-ready";
