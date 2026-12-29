@@ -502,16 +502,14 @@ function updateRollerPosition(roller, coverage) {
   const clamped = THREE.MathUtils.clamp(coverage, 0, 1);
   const boundaryY = THREE.MathUtils.lerp(info.maxY, info.minY, clamped);
   if (category === "high" || category === "low") {
-    // Roof film shafts are mounted at the ridge crests. They do not park at the
-    // eaves or travel inside the greenhouse. Coverage only moves the free film
-    // edge; the shaft always remains on the exterior ridge and is offset by its
-    // radius along the true surface normal.
-    const ridgeY = info.maxY;
-    const contact = sampleRoofProfileContact(info, ridgeY);
+    // Restore the visible take-up shafts that travel with the film edge.
+    // They follow the real exterior film profile and are offset by one shaft
+    // radius along the outward normal, so the roller stays outside the roof.
+    const contact = sampleRoofProfileContact(info, boundaryY);
     const radius = roller.userData.rollerRadius;
     roller.position.set(
       contact.x + contact.nx * radius,
-      ridgeY + contact.ny * radius,
+      boundaryY + contact.ny * radius,
       (info.minZ + info.maxZ) * 0.5,
     );
   } else if (category === "gable") {
