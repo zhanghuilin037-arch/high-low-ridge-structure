@@ -479,7 +479,7 @@ function attachCoverRoller(mesh, material, category) {
   const isRoof = category === "high" || category === "low";
   const isVent = category === "vent";
   const roller = makeRollerShaft(
-    isRoof ? 0.115 : isVent ? 0.052 : 0.085,
+    isRoof ? 0.115 : isVent ? 0.030 : 0.085,
     isRoof ? 0x9bb9b8 : isVent ? 0xb9d7da : 0xd2d9d6,
     isRoof || isVent ? Math.abs(b.max.z - b.min.z) * (isVent ? 0.994 : 0.986) : Math.abs(b.max.x - b.min.x) * 0.986,
     isRoof || isVent ? "z" : "x",
