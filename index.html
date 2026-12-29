@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、黑色半透明薄膜、山墙半透明防虫网与乳白透明膜、屋脊卷膜轴收放控制。"
+      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、高脊低脊及山墙透明薄膜、屋脊卷膜轴收放控制。"
     />
     <title>高低双脊 · 大跨结构效果版三维演示</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
@@ -52,7 +52,7 @@
           <div class="panel-heading">
             <span class="section-code">01 / EFFECT CONTROLS</span>
             <h2>日光与卷膜</h2>
-            <p>薄膜与山墙网的滑杆通过卷膜轴控制实际收放，不改变材料透明度。</p>
+            <p>屋面膜与山墙膜的滑杆通过卷膜轴控制实际收放，不改变材料透明度。</p>
           </div>
 
           <section class="control-group sun-control">
@@ -66,49 +66,49 @@
 
           <section class="control-group film-control">
             <div class="control-label">
-              <span>高脊黑色薄膜</span>
+              <span>高脊透明薄膜</span>
               <output id="film-value">100%</output>
             </div>
             <input id="film-level" class="range range-film" type="range" min="0" max="100" value="100" />
             <div class="control-meta">
-              <span>烟黑色半透明膜 · 卷轴收放</span>
+              <span>浅色透明膜 · 卷轴收放</span>
               <span class="material-key film-key"></span>
             </div>
           </section>
 
           <section class="control-group">
             <div class="control-label">
-              <span>低脊黑色薄膜</span>
+              <span>低脊透明薄膜</span>
               <output id="shade-value">100%</output>
             </div>
             <input id="shade-level" class="range range-gold" type="range" min="0" max="100" value="100" />
             <div class="control-meta">
-              <span>烟黑色半透明膜 · 卷轴收放</span>
+              <span>浅色透明膜 · 卷轴收放</span>
               <span class="material-key shade-key"></span>
             </div>
           </section>
 
           <section class="control-group">
             <div class="control-label">
-              <span>山墙防虫网收放</span>
+              <span>山墙透明薄膜收放</span>
               <output id="insect-value">100%</output>
             </div>
             <input id="insect-level" class="range range-mint" type="range" min="0" max="100" value="100" />
             <div class="control-meta">
-              <span>半透明浅白网格 + 内侧乳白透明膜</span>
+              <span>清透浅色薄膜 · 水平卷轴收放</span>
               <span class="material-key insect-key"></span>
             </div>
           </section>
 
           <div class="layer-list" aria-label="图层快捷开关">
             <button class="layer-row active" type="button" data-layer="film">
-              <span>01</span><strong>高脊黑色薄膜</strong><em>显示</em>
+              <span>01</span><strong>高脊透明薄膜</strong><em>显示</em>
             </button>
             <button class="layer-row active" type="button" data-layer="roof">
-              <span>02</span><strong>低脊黑色薄膜</strong><em>显示</em>
+              <span>02</span><strong>低脊透明薄膜</strong><em>显示</em>
             </button>
             <button class="layer-row active" type="button" data-layer="insect">
-              <span>03</span><strong>山墙防虫网复合层</strong><em>显示</em>
+              <span>03</span><strong>山墙透明薄膜</strong><em>显示</em>
             </button>
             <button class="layer-row active" type="button" data-layer="structure">
               <span>04</span><strong>钢结构骨架</strong><em>显示</em>
@@ -189,9 +189,9 @@
               <span>当前效果图层</span>
               <span class="online-dot">ONLINE</span>
             </div>
-            <div class="status-row"><span>高脊黑色薄膜</span><strong id="film-status">展开 · 100%</strong></div>
-            <div class="status-row"><span>低脊黑色薄膜</span><strong id="roof-status">展开 · 100%</strong></div>
-            <div class="status-row"><span>山墙防虫网 + 透明膜</span><strong id="insect-status">展开 · 100%</strong></div>
+            <div class="status-row"><span>高脊透明薄膜</span><strong id="film-status">展开 · 100%</strong></div>
+            <div class="status-row"><span>低脊透明薄膜</span><strong id="roof-status">展开 · 100%</strong></div>
+            <div class="status-row"><span>山墙透明薄膜</span><strong id="insect-status">展开 · 100%</strong></div>
             <div class="status-row"><span>钢结构骨架</span><strong>18 组 · 日光效果</strong></div>
           </section>
         </aside>
@@ -293,6 +293,6 @@
         }
       }
     </script>
-    <script type="module" src="./app.js?v=effect-rollers-4"></script>
+    <script type="module" src="./app.js?v=effect-transparent-6"></script>
   </body>
 </html>
