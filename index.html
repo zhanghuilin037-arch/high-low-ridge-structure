@@ -52,7 +52,7 @@
           <div class="panel-heading">
             <span class="section-code">01 / EFFECT CONTROLS</span>
             <h2>日光与卷膜</h2>
-            <p>屋面膜、山墙膜与通风口膜分别由专用卷膜轴控制收放，不改变材料透明度。</p>
+            <p>高、低脊薄膜与通风口薄膜由专用卷轴控制收放；山墙透明薄膜固定覆盖，不参与收放。</p>
           </div>
 
           <section class="control-group sun-control">
@@ -90,18 +90,6 @@
 
           <section class="control-group">
             <div class="control-label">
-              <span>山墙透明薄膜收放</span>
-              <output id="insect-value">100%</output>
-            </div>
-            <input id="insect-level" class="range range-mint" type="range" min="0" max="100" value="100" />
-            <div class="control-meta">
-              <span>清透浅色薄膜 · 水平卷轴收放</span>
-              <span class="material-key insect-key"></span>
-            </div>
-          </section>
-
-          <section class="control-group">
-            <div class="control-label">
               <span>顶部通风口透明薄膜</span>
               <output id="vent-value">100%</output>
             </div>
@@ -119,7 +107,7 @@
             <button class="layer-row active" type="button" data-layer="roof">
               <span>02</span><strong>低脊透明薄膜</strong><em>显示</em>
             </button>
-            <button class="layer-row active" type="button" data-layer="insect">
+            <button class="layer-row active" type="button" data-layer="gable">
               <span>03</span><strong>山墙透明薄膜</strong><em>显示</em>
             </button>
             <button class="layer-row active" type="button" data-layer="vent">
@@ -206,7 +194,7 @@
             </div>
             <div class="status-row"><span>高脊透明薄膜</span><strong id="film-status">展开 · 100%</strong></div>
             <div class="status-row"><span>低脊透明薄膜</span><strong id="roof-status">展开 · 100%</strong></div>
-            <div class="status-row"><span>山墙透明薄膜</span><strong id="insect-status">展开 · 100%</strong></div>
+            <div class="status-row"><span>山墙透明薄膜</span><strong id="gable-status">固定覆盖</strong></div>
             <div class="status-row"><span>通风口透明薄膜</span><strong id="vent-status">展开 · 100%</strong></div>
             <div class="status-row"><span>钢结构骨架</span><strong>18 组 · 日光效果</strong></div>
           </section>
@@ -309,6 +297,6 @@
         }
       }
     </script>
-    <script type="module" src="./app.js?v=effect-vent-8"></script>
+    <script type="module" src="./app.js?v=effect-gable-fixed-9"></script>
   </body>
 </html>

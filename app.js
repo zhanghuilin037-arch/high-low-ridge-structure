@@ -16,11 +16,10 @@ const state = {
   hour: 12,
   highFilm: 100,
   lowFilm: 100,
-  insect: 100,
   vent: 100,
   highFilmOn: true,
   lowFilmOn: true,
-  insectOn: true,
+  gableOn: true,
   ventOn: true,
   structureOn: true,
   mode: "solid",
@@ -568,7 +567,6 @@ gltfLoader.load(
           child.material.uniforms.uSheen.value = 0.27;
           child.renderOrder = 4;
           gableFilms.push(child);
-          attachCoverRoller(child, child.material, "gable");
         } else {
           // Remaining longitudinal enclosing panels are also transparent film.
           child.material = makeTransparentFilmMaterial();
@@ -671,7 +669,7 @@ const labelData = [
   { text: "C120×2.5 主拱", className: "mint", position: new THREE.Vector3(4.8, 5.55, 3.8), layer: "structure" },
   { text: "JT120×55 几字形副拱", className: "mint", position: new THREE.Vector3(-4.7, 4.55, 4.4), layer: "structure" },
   { text: "高脊透明薄膜", className: "film", position: new THREE.Vector3(-5.8, 5.45, -1.4), layer: "film" },
-  { text: "山墙透明薄膜", className: "film", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "insect" },
+  { text: "山墙透明薄膜 · 固定覆盖", className: "film", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "gable" },
   { text: "通风口透明薄膜 · 专用小卷轴", className: "film", position: new THREE.Vector3(1.0, 6.08, 1.2), layer: "vent" },
 ];
 const labels = [];
@@ -690,7 +688,7 @@ function layerIsVisible(layer) {
   if (state.mode !== "solid") return layer === "structure" && state.structureOn;
   if (layer === "film") return state.highFilmOn && state.highFilm > 0.01;
   if (layer === "roof") return state.lowFilmOn && state.lowFilm > 0.01;
-  if (layer === "insect") return state.insectOn && state.insect > 0.01;
+  if (layer === "gable") return state.gableOn;
   if (layer === "vent") return state.ventOn && state.vent > 0.01;
   return state.structureOn;
 }
@@ -739,11 +737,9 @@ const sunHourInput = document.querySelector("#sun-hour");
 const sunValue = document.querySelector("#sun-value");
 const filmInput = document.querySelector("#film-level");
 const lowFilmInput = document.querySelector("#shade-level");
-const insectInput = document.querySelector("#insect-level");
 const ventInput = document.querySelector("#vent-level");
 const filmValue = document.querySelector("#film-value");
 const lowFilmValue = document.querySelector("#shade-value");
-const insectValue = document.querySelector("#insect-value");
 const ventValue = document.querySelector("#vent-value");
 
 function setRangeFill(input) {
@@ -764,7 +760,6 @@ function updateCoverVisuals() {
   const solid = state.mode === "solid";
   const highCoverage = state.highFilm / 100;
   const lowCoverage = state.lowFilm / 100;
-  const gableCoverage = state.insect / 100;
   const ventCoverage = state.vent / 100;
   for (const mesh of highFilms) {
     mesh.visible = solid && state.highFilmOn && state.highFilm > 0.01;
@@ -775,8 +770,8 @@ function updateCoverVisuals() {
     mesh.material.uniforms.uCoverage.value = lowCoverage;
   }
   for (const mesh of gableFilms) {
-    mesh.visible = solid && state.insectOn && state.insect > 0.01;
-    mesh.material.uniforms.uCoverage.value = gableCoverage;
+    mesh.visible = solid && state.gableOn;
+    mesh.material.uniforms.uCoverage.value = 1;
   }
   for (const mesh of ventFilms) {
     mesh.visible = solid && state.ventOn && state.vent > 0.01;
@@ -798,9 +793,6 @@ function updateCoverVisuals() {
     } else if (category === "low") {
       updateRollerPosition(roller, lowCoverage);
       roller.visible = solid && state.lowFilmOn;
-    } else if (category === "gable") {
-      updateRollerPosition(roller, gableCoverage);
-      roller.visible = solid && state.insectOn;
     } else {
       updateRollerPosition(roller, ventCoverage);
       roller.visible = solid && state.ventOn;
@@ -815,7 +807,7 @@ function updateStatusText() {
   const byId = (id) => document.getElementById(id);
   byId("film-status").textContent = describe(state.highFilmOn, state.highFilm);
   byId("roof-status").textContent = describe(state.lowFilmOn, state.lowFilm);
-  byId("insect-status").textContent = describe(state.insectOn, state.insect);
+  byId("gable-status").textContent = state.gableOn ? "固定覆盖" : "已隐藏";
   byId("vent-status").textContent = describe(state.ventOn, state.vent);
   document.querySelectorAll(".layer-row").forEach((button) => {
     const layer = button.dataset.layer;
@@ -909,13 +901,6 @@ lowFilmInput.addEventListener("input", () => {
   setRangeFill(lowFilmInput);
   updateCoverVisuals();
 });
-insectInput.addEventListener("input", () => {
-  state.insect = Number(insectInput.value);
-  state.insectOn = true;
-  insectValue.textContent = `${state.insect}%`;
-  setRangeFill(insectInput);
-  updateCoverVisuals();
-});
 ventInput.addEventListener("input", () => {
   state.vent = Number(ventInput.value);
   state.ventOn = true;
@@ -928,7 +913,7 @@ document.querySelectorAll(".layer-row").forEach((button) => {
     const layer = button.dataset.layer;
     if (layer === "film") state.highFilmOn = !state.highFilmOn;
     if (layer === "roof") state.lowFilmOn = !state.lowFilmOn;
-    if (layer === "insect") state.insectOn = !state.insectOn;
+    if (layer === "gable") state.gableOn = !state.gableOn;
     if (layer === "vent") state.ventOn = !state.ventOn;
     if (layer === "structure") state.structureOn = !state.structureOn;
     updateCoverVisuals();
@@ -1020,11 +1005,10 @@ document.querySelector("#btn-reset").addEventListener("click", () => {
   state.hour = 12;
   state.highFilm = 100;
   state.lowFilm = 100;
-  state.insect = 100;
   state.vent = 100;
   state.highFilmOn = true;
   state.lowFilmOn = true;
-  state.insectOn = true;
+  state.gableOn = true;
   state.ventOn = true;
   state.structureOn = true;
   state.labels = true;
@@ -1032,13 +1016,11 @@ document.querySelector("#btn-reset").addEventListener("click", () => {
   sunHourInput.value = "12";
   filmInput.value = "100";
   lowFilmInput.value = "100";
-  insectInput.value = "100";
   ventInput.value = "100";
-  [sunHourInput, filmInput, lowFilmInput, insectInput, ventInput].forEach(setRangeFill);
+  [sunHourInput, filmInput, lowFilmInput, ventInput].forEach(setRangeFill);
   sunValue.textContent = "12:00";
   filmValue.textContent = "100%";
   lowFilmValue.textContent = "100%";
-  insectValue.textContent = "100%";
   ventValue.textContent = "100%";
   labelsButton.classList.add("active");
   labelsButton.textContent = "标注 ON";
@@ -1120,7 +1102,7 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-[sunHourInput, filmInput, lowFilmInput, insectInput, ventInput].forEach(setRangeFill);
+[sunHourInput, filmInput, lowFilmInput, ventInput].forEach(setRangeFill);
 syncTourButton();
 updateSunVisual();
 document.documentElement.dataset.appStage = "controls-ready";
