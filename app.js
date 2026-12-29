@@ -17,11 +17,9 @@ const state = {
   highFilm: 100,
   lowFilm: 100,
   insect: 100,
-  crops: 100,
   highFilmOn: true,
   lowFilmOn: true,
   insectOn: true,
-  cropsOn: true,
   structureOn: true,
   mode: "solid",
   labels: true,
@@ -303,12 +301,13 @@ const blackFilmFragmentShader = `
     float facing = abs(dot(normal, viewDirection));
     float fresnel = pow(1.0 - facing, 2.15);
     float crease = 0.5 + 0.5 * sin(vLocalPosition.x * 3.2 + vLocalPosition.z * 2.1 + vLocalPosition.y * 3.8);
-    float hem = 1.0 - smoothstep(0.0, 0.10, vLocalPosition.y - deployedMinY);
     vec3 smokedBody = uColor * (0.86 + crease * 0.14);
     vec3 edgeSheen = mix(uColor, vec3(0.46, 0.54, 0.58), 0.46);
     vec3 color = mix(smokedBody, edgeSheen, clamp(fresnel * 0.78, 0.0, 1.0));
-    float alpha = uOpacity + fresnel * uSheen + hem * 0.15 + crease * 0.025;
-    gl_FragColor = vec4(color, clamp(alpha + (1.0 - uCoverage) * 0.08, 0.0, 0.78));
+    // uOpacity is fixed material data. uCoverage only clips deployed geometry
+    // and never enters this alpha calculation.
+    float alpha = uOpacity + fresnel * uSheen + crease * 0.025;
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.78));
   }
 `;
 
@@ -524,7 +523,6 @@ const labelData = [
   { text: "JT120×55 几字形副拱", className: "mint", position: new THREE.Vector3(-4.7, 4.55, 4.4), layer: "structure" },
   { text: "高脊黑色透明薄膜", className: "film", position: new THREE.Vector3(-5.8, 5.45, -1.4), layer: "film" },
   { text: "山墙白色遮阳网", className: "mint", position: new THREE.Vector3(8.6, 2.05, 8.8), layer: "insect" },
-  { text: "成排示范作物", className: "film", position: new THREE.Vector3(5.0, 0.62, 5.8), layer: "crops" },
 ];
 const labels = [];
 
@@ -543,7 +541,6 @@ function layerIsVisible(layer) {
   if (layer === "film") return state.highFilmOn && state.highFilm > 0.01;
   if (layer === "roof") return state.lowFilmOn && state.lowFilm > 0.01;
   if (layer === "insect") return state.insectOn && state.insect > 0.01;
-  if (layer === "crops") return state.cropsOn && state.crops > 0.01;
   return state.structureOn;
 }
 
@@ -592,11 +589,9 @@ const sunValue = document.querySelector("#sun-value");
 const filmInput = document.querySelector("#film-level");
 const lowFilmInput = document.querySelector("#shade-level");
 const insectInput = document.querySelector("#insect-level");
-const cropInput = document.querySelector("#crop-level");
 const filmValue = document.querySelector("#film-value");
 const lowFilmValue = document.querySelector("#shade-value");
 const insectValue = document.querySelector("#insect-value");
-const cropValue = document.querySelector("#crop-value");
 
 function setRangeFill(input) {
   const min = Number(input.min || 0);
@@ -630,11 +625,8 @@ function updateCoverVisuals() {
     mesh.material.uniforms.uCoverage.value = gableCoverage;
   }
   for (const mesh of sideNets) mesh.visible = solid;
-  for (const mesh of cropMeshes) {
-    mesh.visible = solid && state.cropsOn && state.crops > 0.01;
-    const scale = 0.001 + 0.999 * (state.crops / 100);
-    mesh.scale.setScalar(scale);
-  }
+  // Crops are fixed set dressing: no slider, no scaling, no visibility control.
+  for (const mesh of cropMeshes) mesh.visible = true;
   for (const mesh of structureMeshes) mesh.visible = state.structureOn;
   const wire = state.mode === "exploded";
   for (const material of steelMaterials) {
@@ -663,8 +655,6 @@ function updateStatusText() {
   byId("film-status").textContent = describe(state.highFilmOn, state.highFilm);
   byId("roof-status").textContent = describe(state.lowFilmOn, state.lowFilm);
   byId("insect-status").textContent = describe(state.insectOn, state.insect);
-  byId("crop-status").textContent =
-    !state.cropsOn || state.crops <= 0.01 ? "已隐藏" : `7 条 · ${Math.round(state.crops)}%`;
   document.querySelectorAll(".layer-row").forEach((button) => {
     const layer = button.dataset.layer;
     const visible = layerIsVisible(layer);
@@ -764,21 +754,12 @@ insectInput.addEventListener("input", () => {
   setRangeFill(insectInput);
   updateCoverVisuals();
 });
-cropInput.addEventListener("input", () => {
-  state.crops = Number(cropInput.value);
-  state.cropsOn = state.crops > 0.01;
-  cropValue.textContent = `${state.crops}%`;
-  setRangeFill(cropInput);
-  updateCoverVisuals();
-});
-
 document.querySelectorAll(".layer-row").forEach((button) => {
   button.addEventListener("click", () => {
     const layer = button.dataset.layer;
     if (layer === "film") state.highFilmOn = !state.highFilmOn;
     if (layer === "roof") state.lowFilmOn = !state.lowFilmOn;
     if (layer === "insect") state.insectOn = !state.insectOn;
-    if (layer === "crops") state.cropsOn = !state.cropsOn;
     if (layer === "structure") state.structureOn = !state.structureOn;
     updateCoverVisuals();
   });
@@ -870,11 +851,9 @@ document.querySelector("#btn-reset").addEventListener("click", () => {
   state.highFilm = 100;
   state.lowFilm = 100;
   state.insect = 100;
-  state.crops = 100;
   state.highFilmOn = true;
   state.lowFilmOn = true;
   state.insectOn = true;
-  state.cropsOn = true;
   state.structureOn = true;
   state.labels = true;
   state.tour = true;
@@ -882,13 +861,11 @@ document.querySelector("#btn-reset").addEventListener("click", () => {
   filmInput.value = "100";
   lowFilmInput.value = "100";
   insectInput.value = "100";
-  cropInput.value = "100";
-  [sunHourInput, filmInput, lowFilmInput, insectInput, cropInput].forEach(setRangeFill);
+  [sunHourInput, filmInput, lowFilmInput, insectInput].forEach(setRangeFill);
   sunValue.textContent = "12:00";
   filmValue.textContent = "100%";
   lowFilmValue.textContent = "100%";
   insectValue.textContent = "100%";
-  cropValue.textContent = "100%";
   labelsButton.classList.add("active");
   labelsButton.textContent = "标注 ON";
   syncTourButton();
@@ -969,7 +946,7 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-[sunHourInput, filmInput, lowFilmInput, insectInput, cropInput].forEach(setRangeFill);
+[sunHourInput, filmInput, lowFilmInput, insectInput].forEach(setRangeFill);
 syncTourButton();
 updateSunVisual();
 document.documentElement.dataset.appStage = "controls-ready";

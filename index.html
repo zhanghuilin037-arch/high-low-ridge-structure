@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、透明薄膜、防虫网、成排作物与日光时段控制。"
+      content="大跨高低双脊效果版三维交互演示：日光温室效果、钢结构主副拱、黑色半透明薄膜、白色山墙遮阳网与卷膜轴收放控制。"
     />
     <title>高低双脊 · 大跨结构效果版三维演示</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
@@ -51,8 +51,8 @@
         <aside id="left-panel" class="panel left-panel" aria-label="效果与图层控制">
           <div class="panel-heading">
             <span class="section-code">01 / EFFECT CONTROLS</span>
-            <h2>日光与图层</h2>
-            <p>拖动滑杆调节日光时段和覆盖层显隐，滑杆 0% 隐藏、100% 完整显示。</p>
+            <h2>日光与卷膜</h2>
+            <p>薄膜与山墙网的滑杆通过卷膜轴控制实际收放，不改变材料透明度。</p>
           </div>
 
           <section class="control-group sun-control">
@@ -100,18 +100,6 @@
             </div>
           </section>
 
-          <section class="control-group">
-            <div class="control-label">
-              <span>成排作物展示</span>
-              <output id="crop-value">100%</output>
-            </div>
-            <input id="crop-level" class="range range-cyan" type="range" min="0" max="100" value="100" />
-            <div class="control-meta">
-              <span>7 条示范作物带</span>
-              <span class="live-state"><i></i>联动中</span>
-            </div>
-          </section>
-
           <div class="layer-list" aria-label="图层快捷开关">
             <button class="layer-row active" type="button" data-layer="film">
               <span>01</span><strong>高脊黑色薄膜</strong><em>显示</em>
@@ -122,11 +110,8 @@
             <button class="layer-row active" type="button" data-layer="insect">
               <span>03</span><strong>山墙白色遮阳网</strong><em>显示</em>
             </button>
-            <button class="layer-row active" type="button" data-layer="crops">
-              <span>04</span><strong>成排示范作物</strong><em>显示</em>
-            </button>
             <button class="layer-row active" type="button" data-layer="structure">
-              <span>05</span><strong>钢结构骨架</strong><em>显示</em>
+              <span>04</span><strong>钢结构骨架</strong><em>显示</em>
             </button>
           </div>
         </aside>
@@ -179,7 +164,7 @@
           <div class="metric-grid">
             <div class="metric-card">
               <span>效果模型网格</span>
-              <strong>38</strong>
+              <strong>37</strong>
               <small>组可见构件</small>
             </div>
             <div class="metric-card">
@@ -207,7 +192,6 @@
             <div class="status-row"><span>高脊黑色薄膜</span><strong id="film-status">展开 · 100%</strong></div>
             <div class="status-row"><span>低脊黑色薄膜</span><strong id="roof-status">展开 · 100%</strong></div>
             <div class="status-row"><span>山墙白色遮阳网</span><strong id="insect-status">展开 · 100%</strong></div>
-            <div class="status-row"><span>成排作物</span><strong id="crop-status">7 条 · 100%</strong></div>
             <div class="status-row"><span>钢结构骨架</span><strong>18 组 · 日光效果</strong></div>
           </section>
         </aside>
@@ -309,6 +293,6 @@
         }
       }
     </script>
-    <script type="module" src="./app.js?v=effect-rollers-2"></script>
+    <script type="module" src="./app.js?v=effect-rollers-3"></script>
   </body>
 </html>
