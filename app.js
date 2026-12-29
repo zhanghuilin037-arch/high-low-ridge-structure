@@ -387,7 +387,9 @@ function applyEffectMaterial(child) {
   const isGround = name.includes("效果_农业地面");
   const isVentLegacyShaft = name.includes("通风卷膜轴");
   const isVentFilm = name.includes("通风卷膜") && !isVentLegacyShaft;
-  return { isHighFilm, isLowFilm, isNet, isGableNet, isCrop, isGround, isVentFilm, isVentLegacyShaft };
+  // Redundant horizontal shaft crossing the X-braced sidewall face.
+  const isSidewallLegacyShaft = name.includes("侧墙电动卷膜轴");
+  return { isHighFilm, isLowFilm, isNet, isGableNet, isCrop, isGround, isVentFilm, isVentLegacyShaft, isSidewallLegacyShaft };
 }
 
 function makeRollerShaft(radius, color, length, axis) {
@@ -545,6 +547,12 @@ gltfLoader.load(
       // The source model contains a long generic shaft mesh. It is replaced by
       // the dedicated compact vent roller created by attachCoverRoller().
       if (kind.isVentLegacyShaft) {
+        removeObjects.push(child);
+        return;
+      }
+      // Remove the long horizontal sidewall shaft that overlaps the X-bracing
+      // and its upper frame. The X braces, crossing nodes and frames stay.
+      if (kind.isSidewallLegacyShaft) {
         removeObjects.push(child);
         return;
       }
